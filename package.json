@@ -1,0 +1,8 @@
+{
+  "name": "gameday-radar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GameDay Radar — see what games are on today and where to watch them (free options first).",
+  "engines": { "node": ">=18" }
+}

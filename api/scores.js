@@ -1,0 +1,104 @@
+// GameDay Radar — live scores backend
+// Serverless function (Vercel). Pulls the day's games + live scores from ESPN's
+// free public scoreboard feed and normalizes them to the shape the app renders.
+// No API key required. Data is informational; team names/logos belong to the leagues.
+
+const LEAGUE_PATHS = {
+  nfl: "football/nfl",
+  nba: "basketball/nba",
+  mlb: "baseball/mlb",
+  nhl: "hockey/nhl",
+  soccer: "soccer/usa.1", // MLS
+};
+
+// Streaming services (subscription) vs. broadcast/cable (treated as "free over your TV provider").
+const STREAMING = [
+  "ESPN+", "Peacock", "Paramount+", "Max", "Fubo", "Sling", "Prime Video",
+  "Amazon", "Apple TV", "NFL+", "NBA League Pass", "MLB.TV", "ESPN Deportes+",
+];
+function isStreaming(name) {
+  const n = (name || "").toLowerCase();
+  return STREAMING.some((s) => n.includes(s.toLowerCase())) || n.includes("+");
+}
+
+function stateToStatus(state) {
+  if (state === "in") return "live";
+  if (state === "post") return "final";
+  return "sched"; // "pre"
+}
+
+// Hockey => "P2 · 11:48"; others => ESPN's own short detail (e.g. "7:23 - 2nd").
+function liveClock(league, status) {
+  const clock = status?.displayClock || "";
+  const period = status?.period || 0;
+  if (league === "nhl" && period) {
+    const p = period > 3 ? "OT" : "P" + period;
+    return clock ? p + " · " + clock : p;
+  }
+  return status?.type?.shortDetail || clock || "Live";
+}
+
+function pickColor(hex, fallback) {
+  if (hex && /^[0-9a-fA-F]{6}$/.test(hex)) return "#" + hex;
+  return fallback || "#2a3441";
+}
+
+function mapEvent(ev, league) {
+  const comp = (ev.competitions && ev.competitions[0]) || {};
+  const competitors = comp.competitors || [];
+  const home = competitors.find((c) => c.homeAway === "home") || competitors[0] || {};
+  const away = competitors.find((c) => c.homeAway === "away") || competitors[1] || {};
+  const st = ev.status || comp.status || {};
+  const state = st?.type?.state;
+  const status = stateToStatus(state);
+
+  const team = (c) => {
+    const t = c.team || {};
+    return {
+      ab: t.abbreviation || "",
+      name: t.shortDisplayName || t.name || t.displayName || "",
+      city: t.location || "",
+      c: pickColor(t.color),
+    };
+  };
+
+  // Broadcasts can be at the competition or event level.
+  const bcasts = comp.broadcasts || ev.broadcasts || [];
+  const names = [];
+  bcasts.forEach((b) => (b.names || [b.name]).forEach((n) => { if (n && !names.includes(n)) names.push(n); }));
+  const watch = names.map((n) => (isStreaming(n) ? { s: n, stream: 1 } : { s: n }));
+
+  const g = {
+    id: ev.id,
+    startISO: ev.date,
+    status,
+    a: team(away),
+    b: team(home),
+    watch,
+  };
+
+  if (status === "live" || status === "final") {
+    g.score = { a: parseInt(away.score, 10) || 0, b: parseInt(home.score, 10) || 0 };
+  }
+  if (status === "live") g.clock = liveClock(league, st);
+  return g;
+}
+
+export default async function handler(req, res) {
+  const league = (req.query.league || "nhl").toLowerCase();
+  const path = LEAGUE_PATHS[league] || LEAGUE_PATHS.nhl;
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`;
+
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": "GameDayRadar/1.0" } });
+    if (!r.ok) throw new Error("ESPN responded " + r.status);
+    const data = await r.json();
+    const events = data.events || [];
+    const games = events.map((ev) => mapEvent(ev, league));
+
+    res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
+    res.status(200).json({ league, updated: new Date().toISOString(), count: games.length, games });
+  } catch (err) {
+    res.status(502).json({ league, error: String(err && err.message || err), games: [] });
+  }
+}
