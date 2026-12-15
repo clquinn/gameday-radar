@@ -161,8 +161,8 @@
     <div class="wrap hidden" id="levelwrap"><div class="seg" id="level"><button data-v="scholastic">Scholastic</button><button data-v="collegiate">Collegiate</button><button data-v="pro" class="on">Professional</button></div></div>
     <div class="sports" id="sports">
       <div class="lvlchip" id="levelchip">Pro <span style="opacity:.75;font-size:11px">▾</span></div>
-      <div class="sport"><span class="e">🏈</span>NFL</div><div class="sport"><span class="e">🏀</span>NBA</div><div class="sport"><span class="e">⚾</span>MLB</div>
-      <div class="sport on"><span class="e">🏒</span>NHL</div><div class="sport"><span class="e">⚽</span>Soccer</div><div class="sport"><span class="e">⛳</span>Golf</div>
+      <div class="sport" data-lg="nfl"><span class="e">🏈</span>NFL</div><div class="sport" data-lg="nba"><span class="e">🏀</span>NBA</div><div class="sport" data-lg="mlb"><span class="e">⚾</span>MLB</div>
+      <div class="sport on" data-lg="nhl"><span class="e">🏒</span>NHL</div><div class="sport" data-lg="soccer"><span class="e">⚽</span>Soccer</div><div class="sport"><span class="e">⛳</span>Golf</div>
     </div>
     <div style="padding:12px 16px 0;"><div class="seg" id="statusseg"><button data-s="upcoming">Upcoming</button><button data-s="live" class="on">Live</button><button data-s="final">Final</button></div></div>
     <div class="controls">
@@ -347,7 +347,8 @@
       html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${owned?'incl':'sub'}">${owned?'Yours':'Subscription'}</span></div><button class="watchbtn ${owned?'':'ghost'}">${owned?'Watch':'Get'}</button></div>`;});
     html+=`</div>`;
     document.getElementById('detailBody').innerHTML=html;
-    document.getElementById('detail').classList.add('open');
+    const dp=document.getElementById('detail'); dp.scrollTop=0; window.scrollTo(0,0);
+    dp.classList.add('open');
   }
 
   function buildAreas(){
@@ -377,9 +378,9 @@
       o.classList.toggle('on',myStreaming.includes(s));render();});
   }
 
-  document.getElementById('gear').onclick=()=>document.getElementById('settings').classList.add('open');
+  document.getElementById('gear').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('settings');p.scrollTop=0;p.classList.add('open');};
   document.getElementById('refresh').onclick=()=>{const r=document.getElementById('refresh');r.style.transition='transform .6s ease';r.style.transform='rotate(360deg)';setTimeout(()=>{r.style.transition='';r.style.transform='';},620);render();};
-  document.getElementById('areaBtn').onclick=()=>document.getElementById('areas').classList.add('open');
+  document.getElementById('areaBtn').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('areas');p.scrollTop=0;p.classList.add('open');};
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.panel').classList.remove('open'));
 
   const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -416,7 +417,11 @@
   document.querySelectorAll('#level button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#level button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
     if(levelchip)levelchip.innerHTML=LVLN[b.dataset.v]+' <span style="opacity:.75;font-size:11px">▾</span>';
     if(levelwrap)levelwrap.classList.add('hidden');});
-  document.querySelectorAll('#sports .sport').forEach(s=>s.onclick=()=>{document.querySelectorAll('#sports .sport').forEach(x=>x.classList.remove('on'));s.classList.add('on');});
+  document.querySelectorAll('#sports .sport').forEach(s=>s.onclick=()=>{
+    document.querySelectorAll('#sports .sport').forEach(x=>x.classList.remove('on'));s.classList.add('on');
+    const lg=s.dataset.lg;
+    if(lg){ liveLeague=lg; liveGames=null; if(!demoMode){ applyDemo(); render(); fetchLive(); } }
+  });
 
   function fmtClock(p,s){const m=Math.floor(s/60),ss=String(s%60).padStart(2,'0');return 'P'+p+' · '+m+':'+ss;}
   function simTick(){
