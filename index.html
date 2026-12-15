@@ -51,10 +51,10 @@
   .bigword b{color:var(--success);} .bigword em{font-style:italic;color:#2be88a;font-weight:600;font-size:19px;margin-left:8px;letter-spacing:.02em;}
   @keyframes lsword{0%{opacity:0;transform:rotateX(-85deg) scale(.6) translateY(26px);filter:blur(7px);}100%{opacity:1;transform:none;filter:blur(0);}}
   .lstip{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));color:var(--fg-subtle);font-size:12px;letter-spacing:.06em;animation:lsfade .6s .45s both;}
-  .splash{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,rgba(6,22,15,.98),rgba(3,6,9,1));animation:splashbg 2.9s ease forwards;}
-  @keyframes splashbg{0%,80%{opacity:1;visibility:visible;}100%{opacity:0;visibility:hidden;}}
-  .splashInner{display:flex;flex-direction:column;align-items:center;gap:26px;transform-origin:top left;animation:splashswish 2.9s cubic-bezier(.55,0,.2,1) forwards;}
-  @keyframes splashswish{0%,74%{transform:translate(0,0) scale(1);}82%{transform:translate(0,16px) scale(.97);}100%{transform:translate(-42vw,-40vh) scale(.14);}}
+  .splash{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,rgba(6,22,15,.98),rgba(3,6,9,1));animation:splashbg 3.4s ease forwards;}
+  @keyframes splashbg{0%,85%{opacity:1;visibility:visible;}100%{opacity:0;visibility:hidden;}}
+  .splashInner{display:flex;flex-direction:column;align-items:center;gap:26px;transform-origin:top left;animation:splashswish 3.4s cubic-bezier(.55,0,.2,1) forwards;}
+  @keyframes splashswish{0%,80%{transform:translate(0,0) scale(1);}88%{transform:translate(0,16px) scale(.97);}100%{transform:translate(-42vw,-40vh) scale(.14);}}
   @keyframes rblip{0%,100%{opacity:.25;}8%{opacity:1;}35%{opacity:.5;}}
   .hicons{display:flex;gap:8px;}
   .icn{width:38px;height:38px;border:1px solid var(--border);border-radius:11px;background:var(--muted);display:grid;place-items:center;font-size:17px;cursor:pointer;color:var(--fg-muted);}
