@@ -192,8 +192,8 @@
     <div class="wrap hidden" id="levelwrap"><div class="seg" id="level"><button data-v="scholastic">Scholastic</button><button data-v="collegiate">Collegiate</button><button data-v="pro" class="on">Professional</button></div></div>
     <div class="sports" id="sports">
       <div class="lvlchip" id="levelchip">Pro <span style="opacity:.75;font-size:11px">▾</span></div>
-      <div class="sport" data-lg="nfl"><span class="e">🏈</span>NFL</div><div class="sport" data-lg="nba"><span class="e">🏀</span>NBA</div><div class="sport" data-lg="mlb"><span class="e">⚾</span>MLB</div>
-      <div class="sport on" data-lg="nhl"><span class="e">🏒</span>NHL</div><div class="sport" data-lg="soccer"><span class="e">⚽</span>Soccer</div><div class="sport"><span class="e">⛳</span>Golf</div>
+      <div class="sport" data-sport="football"><span class="e">🏈</span><span class="lbl">NFL</span></div><div class="sport" data-sport="basketball"><span class="e">🏀</span><span class="lbl">NBA</span></div><div class="sport" data-sport="baseball"><span class="e">⚾</span><span class="lbl">MLB</span></div>
+      <div class="sport on" data-sport="hockey"><span class="e">🏒</span><span class="lbl">NHL</span></div><div class="sport" data-sport="soccer"><span class="e">⚽</span><span class="lbl">Soccer</span></div><div class="sport" data-sport="golf"><span class="e">⛳</span><span class="lbl">Golf</span></div>
     </div>
     <div style="padding:12px 16px 0;"><div class="seg" id="statusseg"><button data-s="upcoming" class="on">Upcoming</button><button data-s="live">Live<span class="tabdot" id="liveDot"></span></button><button data-s="final">Final</button></div></div>
     <div class="controls">
@@ -521,20 +521,45 @@
   const LVLN={scholastic:'Prep',collegiate:'College',pro:'Pro'};
   const levelchip=document.getElementById('levelchip'), levelwrap=document.getElementById('levelwrap');
   let curLevel=(()=>{ try{ return localStorage.getItem('gdr_level')||'pro'; }catch(e){ return 'pro'; } })();
+  let curSport='hockey';
+  // Which real league each sport maps to, per level. College comes free on the same ESPN feed.
+  const SPORTMAP = {
+    football:  {pro:{lbl:'NFL',lg:'nfl'},          collegiate:{lbl:'NCAAF',lg:'college-football'}},
+    basketball:{pro:{lbl:'NBA',lg:'nba'},          collegiate:{lbl:'NCAAM',lg:'mens-college-basketball'}},
+    baseball:  {pro:{lbl:'MLB',lg:'mlb'},          collegiate:{lbl:'NCAA',lg:'college-baseball'}},
+    hockey:    {pro:{lbl:'NHL',lg:'nhl'},          collegiate:{lbl:'NCAAH',lg:'college-hockey'}},
+    soccer:    {pro:{lbl:'Soccer',lg:'soccer-epl'},collegiate:{lbl:'Soccer',lg:'soccer-epl'}},
+    golf:      {pro:{lbl:'Golf',lg:null},          collegiate:{lbl:'Golf',lg:null}},
+  };
+  function sportInfo(sport,level){ const m=SPORTMAP[sport]; if(!m) return {lbl:sport,lg:null};
+    if(level==='collegiate') return m.collegiate;
+    if(level==='scholastic') return {lbl:m.pro.lbl, lg:null};   // high school not in the free feed
+    return m.pro; }
+  function applySportLevel(){
+    // relabel every chip for the current level
+    document.querySelectorAll('#sports .sport').forEach(c=>{ const lb=c.querySelector('.lbl'); if(lb) lb.textContent=sportInfo(c.dataset.sport,curLevel).lbl; });
+    const info=sportInfo(curSport,curLevel);
+    liveLeague=info.lg||liveLeague;
+    if(!demoMode){
+      liveGames = info.lg ? null : [];
+      applyDemo(); render();
+      if(info.lg) fetchLive();
+      else document.getElementById('count').textContent = (curLevel==='scholastic'?'High-school schedules aren’t in the free feed yet':'Not available from the live feed yet');
+    }
+  }
   function setLevel(v,save){ curLevel=v;
     document.querySelectorAll('#level button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
     document.querySelectorAll('#levelDefault button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
     if(levelchip)levelchip.innerHTML=LVLN[v]+' <span style="opacity:.75;font-size:11px">▾</span>';
     if(save){ try{localStorage.setItem('gdr_level',v);}catch(e){} }
+    applySportLevel();
   }
   if(levelchip){ levelchip.onclick=()=>levelwrap.classList.toggle('hidden'); }
   document.querySelectorAll('#level button').forEach(b=>b.onclick=()=>{ setLevel(b.dataset.v,true); if(levelwrap)levelwrap.classList.add('hidden'); });
   document.querySelectorAll('#levelDefault button').forEach(b=>b.onclick=()=>setLevel(b.dataset.v,true));
-  setLevel(curLevel,false);
   document.querySelectorAll('#sports .sport').forEach(s=>s.onclick=()=>{
     document.querySelectorAll('#sports .sport').forEach(x=>x.classList.remove('on'));s.classList.add('on');
-    const lg=s.dataset.lg;
-    if(lg){ liveLeague=lg; liveGames=null; if(!demoMode){ applyDemo(); render(); fetchLive(); } }
+    curSport=s.dataset.sport; applySportLevel();
   });
 
   function fmtClock(p,s){const m=Math.floor(s/60),ss=String(s%60).padStart(2,'0');return 'P'+p+' · '+m+':'+ss;}
@@ -588,7 +613,7 @@
   setInterval(simTick,1000);
   applyDemo();
   buildOpts();buildAreas();render();detectLocation();
-  fetchLive();
+  setLevel(curLevel,false);   // relabel sport chips for the saved level + fetch its league
   setInterval(fetchLive, 60000);
 </script>
 </body>

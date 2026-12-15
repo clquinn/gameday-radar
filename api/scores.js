@@ -4,11 +4,24 @@
 // No API key required. Data is informational; team names/logos belong to the leagues.
 
 const LEAGUE_PATHS = {
+  // Professional
   nfl: "football/nfl",
   nba: "basketball/nba",
+  wnba: "basketball/wnba",
   mlb: "baseball/mlb",
   nhl: "hockey/nhl",
-  soccer: "soccer/usa.1", // MLS
+  // College (free on the same ESPN feed)
+  "college-football": "football/college-football",
+  "mens-college-basketball": "basketball/mens-college-basketball",
+  "womens-college-basketball": "basketball/womens-college-basketball",
+  "college-baseball": "baseball/college-baseball",
+  "college-hockey": "hockey/mens-college-hockey",
+  // Soccer leagues
+  "soccer-epl": "soccer/eng.1",
+  "soccer-laliga": "soccer/esp.1",
+  "soccer-ucl": "soccer/uefa.champions",
+  "soccer-mls": "soccer/usa.1",
+  soccer: "soccer/eng.1", // default soccer = EPL (in season in December)
 };
 
 // Streaming services (subscription) vs. broadcast/cable (treated as "free over your TV provider").
