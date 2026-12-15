@@ -85,6 +85,7 @@
   .pill.final{color:var(--fg-subtle);border-color:var(--border);background:var(--muted);}
   .scorebox .fin{font-size:10px;font-weight:800;color:var(--fg-subtle);text-transform:uppercase;letter-spacing:.06em;}
   .pill.live .dot{animation:blink 1.1s infinite;} @keyframes blink{50%{opacity:.3}}
+  #statusseg .tabdot{display:none;width:6px;height:6px;border-radius:50%;background:var(--success);margin-left:6px;vertical-align:middle;box-shadow:0 0 5px rgba(61,204,142,.9);animation:blink 1.1s infinite;} #statusseg .tabdot.on{display:inline-block;}
 
   .match{display:flex;align-items:center;gap:10px;}
   .team{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;}
@@ -164,7 +165,7 @@
       <div class="sport" data-lg="nfl"><span class="e">🏈</span>NFL</div><div class="sport" data-lg="nba"><span class="e">🏀</span>NBA</div><div class="sport" data-lg="mlb"><span class="e">⚾</span>MLB</div>
       <div class="sport on" data-lg="nhl"><span class="e">🏒</span>NHL</div><div class="sport" data-lg="soccer"><span class="e">⚽</span>Soccer</div><div class="sport"><span class="e">⛳</span>Golf</div>
     </div>
-    <div style="padding:12px 16px 0;"><div class="seg" id="statusseg"><button data-s="upcoming">Upcoming</button><button data-s="live" class="on">Live</button><button data-s="final">Final</button></div></div>
+    <div style="padding:12px 16px 0;"><div class="seg" id="statusseg"><button data-s="upcoming" class="on">Upcoming</button><button data-s="live">Live<span class="tabdot" id="liveDot"></span></button><button data-s="final">Final</button></div></div>
     <div class="controls">
       <div class="toggle" id="freeToggle"><div class="sw"></div><div class="lab">Free only</div></div>
       <div class="toggle" id="teamsToggle"><div class="sw"></div><div class="lab">My teams</div></div>
@@ -419,8 +420,9 @@
 
   function wire(id){const t=document.getElementById(id);t.onclick=()=>{t.classList.toggle('on');applyFilters();};return t;}
   const freeT=wire('freeToggle'),teamsT=wire('teamsToggle');
-  let statusFilter='live';
+  let statusFilter='upcoming';
   function applyFilters(){const fo=freeT.classList.contains('on'),fav=teamsT.classList.contains('on');let n=0;
+    const ld=document.getElementById('liveDot'); if(ld) ld.classList.toggle('on', games.some(g=>g.status==='live'));
     document.querySelectorAll('.game').forEach(g=>{let show=true;
       if(statusFilter&&g.dataset.status!==statusFilter)show=false;
       if(fo&&g.dataset.free!=="1")show=false;if(fav&&g.dataset.fav!=="1")show=false;
