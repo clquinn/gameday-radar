@@ -230,6 +230,9 @@
       <div class="field"><label>Default level</label>
         <div class="hint">Which competition level the app opens on.</div>
         <div class="seg" id="levelDefault"><button data-v="scholastic">Scholastic</button><button data-v="collegiate">Collegiate</button><button data-v="pro">Professional</button></div></div>
+      <div class="field"><label>Default view</label>
+        <div class="hint">Which tab the app opens on — Upcoming, Live, or Final.</div>
+        <div class="seg" id="statusDefault"><button data-s="upcoming">Upcoming</button><button data-s="live">Live</button><button data-s="final">Final</button></div></div>
       <button class="savebtn" data-close>Save settings</button>
     </div>
   </div>
@@ -480,7 +483,7 @@
 
   function wire(id){const t=document.getElementById(id);t.onclick=()=>{t.classList.toggle('on');applyFilters();};return t;}
   const freeT=wire('freeToggle'),teamsT=wire('teamsToggle');
-  let statusFilter='upcoming';
+  let statusFilter=(()=>{ try{ return localStorage.getItem('gdr_status')||'upcoming'; }catch(e){ return 'upcoming'; } })();
   function applyFilters(){const fo=freeT.classList.contains('on'),fav=teamsT.classList.contains('on');let n=0;
     const ld=document.getElementById('liveDot'); if(ld) ld.classList.toggle('on', games.some(g=>g.status==='live'));
     document.querySelectorAll('.game').forEach(g=>{let show=true;
@@ -489,7 +492,15 @@
       g.classList.toggle('hidden',!show);if(show)n++;});
     const lbl=statusFilter==='final'?'final':statusFilter==='upcoming'?'upcoming':'live';
     document.getElementById('count').textContent=n+" "+lbl+" game"+(n===1?"":"s")+" today";}
-  document.querySelectorAll('#statusseg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#statusseg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');statusFilter=b.dataset.s;applyFilters();});
+  function setStatus(v,save){ statusFilter=v;
+    document.querySelectorAll('#statusseg button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
+    document.querySelectorAll('#statusDefault button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
+    if(save){ try{localStorage.setItem('gdr_status',v);}catch(e){} }
+    applyFilters();
+  }
+  document.querySelectorAll('#statusseg button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,true));
+  document.querySelectorAll('#statusDefault button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,true));
+  setStatus(statusFilter,false);
   const LVLN={scholastic:'Prep',collegiate:'College',pro:'Pro'};
   const levelchip=document.getElementById('levelchip'), levelwrap=document.getElementById('levelwrap');
   let curLevel=(()=>{ try{ return localStorage.getItem('gdr_level')||'pro'; }catch(e){ return 'pro'; } })();
