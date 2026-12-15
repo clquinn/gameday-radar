@@ -314,12 +314,12 @@
     const g=games[i];const live=g.status==="live"&&g.score;
     const bcast=g.watch.filter(w=>BROADCAST.includes(w.s));
     const stream=g.watch.filter(w=>w.stream);
-    let html=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+    let html=`<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">
         <div class="logo" style="width:34px;height:34px;border-radius:9px;background:${g.a.c};font-size:12px">${g.a.ab}</div>
-        <div style="font-weight:800">${g.a.name} <span style="color:var(--fg-subtle);font-weight:600">vs</span> ${g.b.name}</div>
+        <div style="font-weight:800;text-align:center">${g.a.name} <span style="color:var(--fg-subtle);font-weight:600">vs</span> ${g.b.name}</div>
         <div class="logo" style="width:34px;height:34px;border-radius:9px;background:${g.b.c};font-size:12px">${g.b.ab}</div></div>`;
-    if(live) html+=`<div style="display:flex;align-items:center;gap:12px;margin:6px 0 16px"><div style="font-size:28px;font-weight:800">${g.score.a} <span style="color:var(--fg-subtle)">–</span> ${g.score.b}</div><span class="pill live"><span class="dot"></span>${g.clock}</span></div>`;
-    else html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px">${g.time} ${g.ap} · 📍 ${currentArea.name}</div>`;
+    if(live) html+=`<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 16px"><div style="font-size:28px;font-weight:800">${g.score.a} <span style="color:var(--fg-subtle)">–</span> ${g.score.b}</div><span class="pill live"><span class="dot"></span>${g.clock}</span></div>`;
+    else html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px;text-align:center">${g.time} ${g.ap} ${tzAbbr()} · 📍 ${currentArea.name}</div>`;
     if(g.blackout) html+=`<div class="blackout" style="margin-bottom:16px">⚠ This game may be blacked out in ${currentArea.name.split(',')[0]}</div>`;
 
     // portable services the user owns that carry this game
@@ -446,7 +446,7 @@
       if(sc)sc.innerHTML=g.score.a+'<i>–</i>'+g.score.b;
     });
   }
-  let demoMode=true;
+  let demoMode = (()=>{ try{ const v=localStorage.getItem('gdr_demo'); return v===null ? true : v==='1'; }catch(e){ return true; } })();
   DEMO_GAMES.forEach(g=>{ if(g.status==='live'&&g._sec!=null){ g.demo=true; g.seed={a:g.score.a,b:g.score.b,per:g._per,sec:g._sec}; } });
   function applyDemo(){
     if(demoMode){
@@ -457,6 +457,7 @@
     }
   }
   function fmtTime(iso){ const d=new Date(iso); let h=d.getHours(); const m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12; if(h===0)h=12; return {time:h+':'+String(m).padStart(2,'0'), ap}; }
+  function tzAbbr(){ try{ return new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value; }catch(e){ return ''; } }
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
     try{
@@ -468,7 +469,12 @@
     }catch(e){ /* keep whatever we have; demo mode still works offline */ }
   }
   const demoT=document.getElementById('demoToggle');
-  if(demoT){ demoT.onclick=()=>{ demoT.classList.toggle('on'); demoMode=demoT.classList.contains('on'); applyDemo(); render(); }; }
+  if(demoT){
+    demoT.classList.toggle('on', demoMode);   // reflect saved choice on load
+    demoT.onclick=()=>{ demoT.classList.toggle('on'); demoMode=demoT.classList.contains('on');
+      try{ localStorage.setItem('gdr_demo', demoMode?'1':'0'); }catch(e){}
+      applyDemo(); render(); if(!demoMode) fetchLive(); };
+  }
   setInterval(simTick,1000);
   applyDemo();
   buildOpts();buildAreas();render();
