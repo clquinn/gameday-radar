@@ -46,6 +46,10 @@
   .radar.big .r1{inset:30px;} .radar.big .r2{inset:64px;}
   .radar.big .b{width:6px;height:6px;} .radar.big .core{width:6px;height:6px;}
   .radar.big .b.red{background:#ff6b6b;box-shadow:0 0 7px rgba(255,80,80,.95);}
+  .followwrap{margin:2px 0 18px;} .followlbl{font-size:11.5px;color:var(--fg-subtle);margin-bottom:8px;text-align:center;}
+  .followrow{display:flex;gap:10px;}
+  .followbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-weight:700;font-size:13px;cursor:pointer;}
+  .followbtn .fs{color:var(--fg-subtle);font-size:15px;} .followbtn.on{border-color:var(--warning);background:var(--warning-bg);color:var(--warning);} .followbtn.on .fs{color:var(--warning);}
   @keyframes lspop{0%{transform:scale(.25);opacity:0;}60%{opacity:1;}100%{transform:scale(1);opacity:1;}}
   .bigword{font-size:36px;font-weight:800;letter-spacing:-.02em;color:var(--fg);transform-origin:center;animation:lsword .7s .16s both cubic-bezier(.2,1.1,.3,1);}
   .bigword b{color:var(--success);} .bigword em{font-style:italic;color:#2be88a;font-weight:600;font-size:19px;margin-left:8px;letter-spacing:.02em;}
@@ -292,6 +296,8 @@
   try{ const gc=localStorage.getItem('gdr_geo'); if(gc) AREAS[0].name=gc; }catch(e){}   // last detected city
   let myProviders=_ls('gdr_prov',["Cox","YouTube TV"]);   // area-bound (cable) + portable (streaming TV)
   let myStreaming=_ls('gdr_stream',["Peacock"]);
+  let myTeams=_ls('gdr_teams',[]);   // followed team abbreviations — every game they play shows under My teams
+  function favForGame(g){ return g.fav || myTeams.includes(g.a.ab) || myTeams.includes(g.b.ab); }
   let currentArea=AREAS.find(a=>a.name===_ls('gdr_area',null))||AREAS[0];
   function detectLocation(){
     if(!navigator.geolocation) return;
@@ -347,7 +353,7 @@
         return `<span class="chip">${w.s} ${num}<span class="tag ${t}">${tagText[t]}</span></span>`;
       }).join("");
       const black=g.blackout?`<div class="blackout">⚠ May be blacked out in ${currentArea.name.split(',')[0]}</div>`:"";
-      return `<div class="game ${live?'islive':''}" data-i="${i}" data-status="${sgroup}" data-free="${freeForYou(g)?1:0}" data-fav="${g.fav?1:0}">
+      return `<div class="game ${live?'islive':''}" data-i="${i}" data-status="${sgroup}" data-free="${freeForYou(g)?1:0}" data-fav="${favForGame(g)?1:0}">
         <div class="grow"><div class="time">${g.time} <span class="ampm">${g.ap}</span></div>
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">
@@ -375,6 +381,11 @@
     if(live) html+=`<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 16px"><div style="font-size:28px;font-weight:800">${g.score.a} <span style="color:var(--fg-subtle)">–</span> ${g.score.b}</div><span class="pill live"><span class="dot"></span>${g.clock}</span></div>`;
     else html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px;text-align:center">${g.time} ${g.ap} ${tzAbbr()} · 📍 ${currentArea.name}</div>`;
     if(g.blackout) html+=`<div class="blackout" style="margin-bottom:16px">⚠ This game may be blacked out in ${currentArea.name.split(',')[0]}</div>`;
+
+    html+=`<div class="followwrap"><div class="followlbl">Follow a team — every game they play shows under ⭐ My teams</div><div class="followrow">
+      <button class="followbtn ${myTeams.includes(g.a.ab)?'on':''}" data-team="${g.a.ab}"><span class="fs">${myTeams.includes(g.a.ab)?'★':'☆'}</span> ${g.a.name}</button>
+      <button class="followbtn ${myTeams.includes(g.b.ab)?'on':''}" data-team="${g.b.ab}"><span class="fs">${myTeams.includes(g.b.ab)?'★':'☆'}</span> ${g.b.name}</button>
+    </div></div>`;
 
     // portable services the user owns that carry this game
     const myPortHere=myPortable().filter(p=>bcast.some(w=>PROV_CH[w.s][p]==="inc"));
@@ -411,6 +422,12 @@
       html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${owned?'incl':'sub'}">${owned?'Yours':'Subscription'}</span></div><button class="watchbtn ${owned?'':'ghost'}">${owned?'Watch':'Get'}</button></div>`;});
     html+=`</div>`;
     document.getElementById('detailBody').innerHTML=html;
+    document.querySelectorAll('#detailBody [data-team]').forEach(el=>el.onclick=()=>{
+      const t=el.dataset.team;
+      if(myTeams.includes(t)) myTeams=myTeams.filter(x=>x!==t); else myTeams.push(t);
+      try{localStorage.setItem('gdr_teams',JSON.stringify(myTeams));}catch(e){}
+      openDetail(i); render(); applyFilters();
+    });
     const dp=document.getElementById('detail'); dp.scrollTop=0; window.scrollTo(0,0);
     dp.classList.add('open');
   }
