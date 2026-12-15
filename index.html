@@ -38,6 +38,18 @@
   .radar .b1{left:60%;top:30%;animation-delay:.3s;} .radar .b2{left:34%;top:54%;animation-delay:1.6s;} .radar .b3{left:62%;top:64%;animation-delay:2.4s;}
   .radar .core{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#aaffcf;transform:translate(-50%,-50%);box-shadow:0 0 6px rgba(57,255,150,1);}
   @keyframes rspin{to{transform:rotate(360deg);}}
+  .brandmark{cursor:pointer;} .brandmark:active{transform:scale(.96);}
+  .logoshow{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;perspective:800px;cursor:pointer;background:radial-gradient(circle at 50% 42%,rgba(6,22,15,.97),rgba(3,6,9,.99));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+  .logoshow.show{display:flex;animation:lsfade .28s ease;}
+  @keyframes lsfade{from{opacity:0}to{opacity:1}}
+  .radar.big{width:212px;height:212px;box-shadow:0 0 0 1px #1d4a39,0 0 46px rgba(57,255,150,.55);animation:lspop .72s cubic-bezier(.2,1.3,.35,1);}
+  .radar.big .r1{inset:30px;} .radar.big .r2{inset:64px;}
+  .radar.big .b{width:6px;height:6px;} .radar.big .core{width:6px;height:6px;}
+  @keyframes lspop{0%{transform:scale(.25);opacity:0;}60%{opacity:1;}100%{transform:scale(1);opacity:1;}}
+  .bigword{font-size:36px;font-weight:800;letter-spacing:-.02em;color:var(--fg);transform-origin:center;animation:lsword .7s .16s both cubic-bezier(.2,1.1,.3,1);}
+  .bigword b{color:var(--success);} .bigword em{font-style:italic;color:#2be88a;font-weight:600;font-size:19px;margin-left:8px;letter-spacing:.02em;}
+  @keyframes lsword{0%{opacity:0;transform:rotateX(-85deg) scale(.6) translateY(26px);filter:blur(7px);}100%{opacity:1;transform:none;filter:blur(0);}}
+  .lstip{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));color:var(--fg-subtle);font-size:12px;letter-spacing:.06em;animation:lsfade .6s .45s both;}
   @keyframes rblip{0%,100%{opacity:.25;}8%{opacity:1;}35%{opacity:.5;}}
   .hicons{display:flex;gap:8px;}
   .icn{width:38px;height:38px;border:1px solid var(--border);border-radius:11px;background:var(--muted);display:grid;place-items:center;font-size:17px;cursor:pointer;color:var(--fg-muted);}
@@ -151,7 +163,12 @@
 </style>
 </head>
 <body>
-<div class="phone">
+<div class="logoshow" id="logoShow">
+    <div class="radar big"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div>
+    <div class="bigword">Game<b>Day</b> <em>Radar</em></div>
+    <div class="lstip">tap anywhere to close</div>
+  </div>
+  <div class="phone">
   <div class="scroll">
     <div class="top">
       <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="refresh" title="Refresh scores">🔄</div><div class="icn" title="Pick a date">📅</div><div class="icn" id="gear" title="Settings">⚙️</div></div></div>
@@ -477,6 +494,9 @@
       if(!demoMode){ applyDemo(); render(); }
     }catch(e){ /* keep whatever we have; demo mode still works offline */ }
   }
+  (function(){ const brand=document.querySelector('.brandmark'), show=document.getElementById('logoShow');
+    if(brand&&show){ brand.onclick=()=>show.classList.add('show'); show.onclick=()=>show.classList.remove('show'); } })();
+
   const demoT=document.getElementById('demoToggle');
   if(demoT){
     demoT.classList.toggle('on', demoMode);   // reflect saved choice on load
