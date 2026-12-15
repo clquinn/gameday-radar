@@ -343,6 +343,7 @@
     const g=games[i];const live=g.status==="live"&&g.score;
     const bcast=g.watch.filter(w=>BROADCAST.includes(w.s));
     const stream=g.watch.filter(w=>w.stream);
+    const other=g.watch.filter(w=>!w.stream && !BROADCAST.includes(w.s)); // regional sports nets (MSG, Bally, etc.)
     let html=`<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">
         <div class="logo" style="width:34px;height:34px;border-radius:9px;background:${g.a.c};font-size:12px">${g.a.ab}</div>
         <div style="font-weight:800;text-align:center">${g.a.name} <span style="color:var(--fg-subtle);font-weight:600">vs</span> ${g.b.name}</div>
@@ -367,6 +368,14 @@
           const disp=c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>—</small></span>`:`<span class="ch">Ch ${c}</span>`;
           return `<div class="prov ${mine?'mine':''}"><div class="pn">${p}${mine?'<span class="mineflag">Yours</span>':''}</div>${disp}</div>`;}).join("");
         html+=`<div class="netblock"><div class="nethead"><div class="netlogo">${w.s}</div><div class="netname">${w.s}<small class="freenote">Free over your TV provider</small></div></div>${rows}</div>`;
+      });
+      html+=`</div>`;
+    }
+
+    if(other.length){
+      html+=`<div class="sect"><h3>📡 Regional &amp; other TV</h3>`;
+      other.forEach(w=>{
+        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag free">Free</span><small class="freenote" style="display:block;margin-top:2px">Free over your TV provider</small></div><button class="watchbtn">Watch</button></div>`;
       });
       html+=`</div>`;
     }
