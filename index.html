@@ -232,6 +232,8 @@
   let games = DEMO_GAMES;      // current view source (DEMO_GAMES when demo on, liveGames when off)
   let liveGames = null;        // populated from /api/scores
   let liveLeague = "nhl";
+  let liveDate = null;   // YYYYMMDD when a non-today day is picked; null = today
+  const ymd = d => `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 
   const PROVIDERS=[
     {name:"Spectrum",type:"area"},{name:"Cox",type:"area"},{name:"AT&T U-verse",type:"area"},{name:"Xfinity",type:"area"},{name:"DirecTV Satellite",type:"area"},
@@ -394,8 +396,16 @@
       const has=(dt.getDate()%7!==2);
       const el=document.createElement('div');
       el.className='day'+(isToday?' on':'');
+      el.dataset.date=ymd(dt); el.dataset.today=isToday?'1':'';
+      el.dataset.label=dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
       el.innerHTML=`<div class="dow">${first?MONTHS[dt.getMonth()]:dows[dt.getDay()]}</div><div class="num">${dt.getDate()}</div><div class="pip ${has?'':'none'}"></div>`;
-      el.onclick=()=>{document.querySelectorAll('.day').forEach(x=>x.classList.remove('on'));el.classList.add('on');};
+      el.onclick=()=>{
+        document.querySelectorAll('.day').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+        liveDate = el.dataset.today ? null : el.dataset.date;
+        const lab=document.querySelector('.today');
+        if(lab) lab.innerHTML = (el.dataset.today?'Today ':'')+'<span>· '+el.dataset.label+'</span>';
+        if(!demoMode){ liveGames=null; applyDemo(); render(); fetchLive(); }
+      };
       week.appendChild(el);
     }
   })();
@@ -450,7 +460,7 @@
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
     try{
-      const r = await fetch('/api/scores?league='+liveLeague, {cache:'no-store'});
+      const r = await fetch('/api/scores?league='+liveLeague+(liveDate?'&date='+liveDate:''), {cache:'no-store'});
       if(!r.ok) throw new Error('api '+r.status);
       const data = await r.json();
       liveGames = (data.games||[]).map(g=>{ const t=g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });

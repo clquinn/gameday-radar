@@ -87,7 +87,9 @@ function mapEvent(ev, league) {
 export default async function handler(req, res) {
   const league = (req.query.league || "nhl").toLowerCase();
   const path = LEAGUE_PATHS[league] || LEAGUE_PATHS.nhl;
-  const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`;
+  // Optional date, YYYYMMDD (8 digits). Omitted => ESPN returns today's slate.
+  const date = /^\d{8}$/.test(req.query.date || "") ? req.query.date : "";
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard` + (date ? `?dates=${date}` : "");
 
   try {
     const r = await fetch(url, { headers: { "User-Agent": "GameDayRadar/1.0" } });
@@ -97,8 +99,8 @@ export default async function handler(req, res) {
     const games = events.map((ev) => mapEvent(ev, league));
 
     res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
-    res.status(200).json({ league, updated: new Date().toISOString(), count: games.length, games });
+    res.status(200).json({ league, date: date || null, updated: new Date().toISOString(), count: games.length, games });
   } catch (err) {
-    res.status(502).json({ league, error: String(err && err.message || err), games: [] });
+    res.status(502).json({ league, date: date || null, error: String(err && err.message || err), games: [] });
   }
 }
