@@ -45,6 +45,7 @@
   .radar.big{width:212px;height:212px;box-shadow:0 0 0 1px #1d4a39,0 0 46px rgba(57,255,150,.55);animation:lspop .72s cubic-bezier(.2,1.3,.35,1);}
   .radar.big .r1{inset:30px;} .radar.big .r2{inset:64px;}
   .radar.big .b{width:6px;height:6px;} .radar.big .core{width:6px;height:6px;}
+  .radar.big .b.red{background:#ff6b6b;box-shadow:0 0 7px rgba(255,80,80,.95);}
   @keyframes lspop{0%{transform:scale(.25);opacity:0;}60%{opacity:1;}100%{transform:scale(1);opacity:1;}}
   .bigword{font-size:36px;font-weight:800;letter-spacing:-.02em;color:var(--fg);transform-origin:center;animation:lsword .7s .16s both cubic-bezier(.2,1.1,.3,1);}
   .bigword b{color:var(--success);} .bigword em{font-style:italic;color:#2be88a;font-weight:600;font-size:19px;margin-left:8px;letter-spacing:.02em;}
@@ -164,7 +165,7 @@
 </head>
 <body>
 <div class="logoshow" id="logoShow">
-    <div class="radar big"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div>
+    <div class="radar big"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="b" style="left:80%;top:24%;animation-delay:.5s"></span><span class="b" style="left:20%;top:32%;animation-delay:1.2s"></span><span class="b" style="left:74%;top:76%;animation-delay:2.0s"></span><span class="b" style="left:28%;top:74%;animation-delay:2.7s"></span><span class="b" style="left:50%;top:14%;animation-delay:1.7s"></span><span class="b" style="left:14%;top:52%;animation-delay:3.0s"></span><span class="b red" style="left:84%;top:58%;animation-delay:.9s"></span><span class="b red" style="left:40%;top:84%;animation-delay:2.3s"></span><span class="core"></span></div>
     <div class="bigword">Game<b>Day</b> <em>Radar</em></div>
     <div class="lstip">tap anywhere to close</div>
   </div>
@@ -189,7 +190,7 @@
     </div>
     <div class="count" id="count"></div>
     <div class="list" id="list"></div>
-    <div class="foot">Demo mode is on (sample live scores). Turn it off in Settings ⚙ for tonight's real games from the live feed.</div>
+    <div class="foot">Showing real games from the live feed. Turn on Demo mode in Settings ⚙ to preview sample live scores.</div>
   </div>
 
   <div class="panel" id="detail"><div class="phead"><div class="back" data-close>‹</div><div class="pt">Where to watch</div></div><div class="pbody" id="detailBody"></div></div>
@@ -208,7 +209,7 @@
     <div class="pbody">
       <div class="field"><label>Demo mode <span class="badge port">Sample live scores</span></label>
         <div class="hint">Shows a few games as live with ticking scores even when nothing's really on — great for showing the app off. Turn off to see only real games.</div>
-        <div class="toggle on" id="demoToggle"><div class="sw"></div><div class="lab">Demo live scores</div></div></div>
+        <div class="toggle" id="demoToggle"><div class="sw"></div><div class="lab">Demo live scores</div></div></div>
       <div class="field"><label>Cable &amp; satellite <span class="badge area">Changes by area</span></label>
         <div class="hint">Tied to a location. We swap channels automatically when you travel.</div>
         <div class="optgrid" id="provArea"></div></div>
@@ -273,9 +274,11 @@
     {name:"Los Alamitos, CA",label:"Mom's",providers:["Spectrum","Cox","DirecTV Satellite"]},
     {name:"Rancho Santa Margarita, CA",label:"Saved",providers:["Cox","DirecTV Satellite"]},
   ];
-  let currentArea=AREAS[0];
-  let myProviders=["Cox","YouTube TV"];   // one area-bound (cable) + one portable (streaming TV)
-  let myStreaming=["Peacock"];
+  const _ls=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
+  let myProviders=_ls('gdr_prov',["Cox","YouTube TV"]);   // area-bound (cable) + portable (streaming TV)
+  let myStreaming=_ls('gdr_stream',["Peacock"]);
+  let currentArea=AREAS.find(a=>a.name===_ls('gdr_area',null))||AREAS[0];
+  function saveSettings(){ try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
 
   const tagText={free:"Free",incl:"Included",sub:"Subscription"};
   function tagFor(w){ if(!w.stream) return "free"; return myStreaming.includes(w.s)?"incl":"sub"; }
@@ -375,7 +378,7 @@
     const det=AREAS.find(a=>a.detected);
     document.getElementById('detected').innerHTML=placeHTML(det,true);
     document.getElementById('places').innerHTML=AREAS.filter(a=>!a.detected).map(a=>placeHTML(a,false)).join("");
-    document.querySelectorAll('[data-area]').forEach(el=>el.onclick=()=>{currentArea=AREAS.find(a=>a.name===el.dataset.area);document.getElementById('areas').classList.remove('open');render();});
+    document.querySelectorAll('[data-area]').forEach(el=>el.onclick=()=>{currentArea=AREAS.find(a=>a.name===el.dataset.area);saveSettings();document.getElementById('areas').classList.remove('open');render();});
   }
   function placeHTML(a,detected){
     const on=a.name===currentArea.name;
@@ -391,11 +394,11 @@
     document.getElementById('provPort').innerHTML=PROVIDERS.filter(p=>p.type==="portable").map(p=>optHTML(p.name,myProviders.includes(p.name))).join("");
     document.querySelectorAll('#provArea .opt,#provPort .opt').forEach(o=>o.onclick=()=>{const p=o.dataset.opt;
       if(myProviders.includes(p))myProviders=myProviders.filter(x=>x!==p);else myProviders.push(p);
-      o.classList.toggle('on',myProviders.includes(p));render();buildAreas();});
+      saveSettings();o.classList.toggle('on',myProviders.includes(p));render();buildAreas();});
     document.getElementById('streamOpts').innerHTML=ALL_STREAMING.map(s=>optHTML(s,myStreaming.includes(s))).join("");
     document.querySelectorAll('#streamOpts .opt').forEach(o=>o.onclick=()=>{const s=o.dataset.opt;
       if(myStreaming.includes(s))myStreaming=myStreaming.filter(x=>x!==s);else myStreaming.push(s);
-      o.classList.toggle('on',myStreaming.includes(s));render();});
+      saveSettings();o.classList.toggle('on',myStreaming.includes(s));render();});
   }
 
   document.getElementById('gear').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('settings');p.scrollTop=0;p.classList.add('open');};
@@ -472,7 +475,7 @@
       if(sc)sc.innerHTML=g.score.a+'<i>–</i>'+g.score.b;
     });
   }
-  let demoMode = (()=>{ try{ const v=localStorage.getItem('gdr_demo'); return v===null ? true : v==='1'; }catch(e){ return true; } })();
+  let demoMode = (()=>{ try{ const v=localStorage.getItem('gdr_demo'); return v===null ? false : v==='1'; }catch(e){ return false; } })();
   DEMO_GAMES.forEach(g=>{ if(g.status==='live'&&g._sec!=null){ g.demo=true; g.seed={a:g.score.a,b:g.score.b,per:g._per,sec:g._sec}; } });
   function applyDemo(){
     if(demoMode){
