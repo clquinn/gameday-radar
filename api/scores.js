@@ -152,7 +152,9 @@ function mapSpecial(ev, league) {
   const off = calledOff(st);
   const today = etDay(Date.now());
   const startDay = etDay(ev.date), endDay = etDay(ev.endDate || ev.date);
-  const status = off ? "final" : state ? stateToStatus(state) : today < startDay ? "sched" : today > endDay ? "final" : "live";
+  // Go by the tournament's dates: ESPN says "post" as soon as a day's play ends, even with days left to go.
+  const status = off ? "final" : today < startDay ? "sched" : today < endDay ? "live"
+    : today > endDay ? "final" : state ? stateToStatus(state) : "live";
   const top = sport === "golf" && status !== "sched" && (comps[0]?.competitors || []).find((c) => c.order === 1);
   const lead = top && who(top) ? (status === "final" ? "Winner: " : "Leader: ") + who(top) + (typeof top.score === "string" ? " " + top.score : "") : "";
   return [{
