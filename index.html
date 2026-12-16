@@ -147,6 +147,9 @@
   .tag.sub{color:var(--fg-subtle);background:var(--bg);border:1px solid var(--border);}
   .blackout{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:11.5px;font-weight:600;color:var(--warning);background:var(--warning-bg);border:1px solid rgba(250,211,51,.4);border-radius:9px;padding:7px 10px;}
   .hidden{display:none !important;}
+  .sportbanner{display:flex;align-items:center;gap:9px;margin:16px 2px 8px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-muted);}
+  .sportbanner::after{content:"";flex:1;height:1px;background:var(--border);}
+  .sportbanner:first-child{margin-top:2px;}
   .foot{text-align:center;color:var(--fg-subtle);font-size:11px;padding:20px 16px 6px;}
 
   .panel{position:absolute;inset:0;background:var(--bg);transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);z-index:50;overflow-y:auto;} .panel.open{transform:translateX(0);}
@@ -215,6 +218,7 @@
     <div class="controls">
       <div class="toggle" id="freeToggle"><div class="sw"></div><div class="lab">Free only</div></div>
       <div class="toggle" id="teamsToggle"><div class="sw"></div><div class="lab">My teams</div></div>
+      <div class="toggle" id="allToggle"><div class="sw"></div><div class="lab">All games</div></div>
     </div>
     <div class="count" id="count"></div>
     <div class="list" id="list"></div>
@@ -316,6 +320,8 @@
   let myProviders=_ls('gdr_prov',["Cox","YouTube TV"]);   // area-bound (cable) + portable (streaming TV)
   let myStreaming=_ls('gdr_stream',["Peacock"]);
   let myTeams=_ls('gdr_teams',[]);   // followed team abbreviations — every game they play shows under My teams
+  let allMode=!!_ls('gdr_all',false);   // show every sport in one scroll, with a banner per sport
+  const SPORT_EMOJI={football:'🏈',basketball:'🏀',baseball:'⚾',hockey:'🏒',soccer:'⚽',golf:'⛳'};
   function favForGame(g){ return g.fav || myTeams.includes(g.a.ab) || myTeams.includes(g.b.ab); }
   let currentArea=AREAS.find(a=>a.name===_ls('gdr_area',null))||AREAS[0];
   let myZip = (()=>{ try{ return localStorage.getItem('gdr_zip')||null; }catch(e){ return null; } })();
@@ -393,7 +399,7 @@
   function render(){
     document.getElementById('areaName').textContent=currentArea.name.split(',')[0];
     const list=document.getElementById('list');
-    list.innerHTML=games.map((g,i)=>{
+    const rowHTML=(g,i)=>{
       const live=g.status==="live"&&g.score;
       const final=g.status==="final"&&g.score;
       const winA=final&&g.score.a>g.score.b, winB=final&&g.score.b>g.score.a;
@@ -414,7 +420,7 @@
         return `<span class="chip">${w.s} ${num}<span class="tag ${t}">${tagText[t]}</span></span>`;
       }).join("");
       const black=g.blackout?`<div class="blackout">⚠ May be blacked out in ${currentArea.name.split(',')[0]}</div>`:"";
-      return `<div class="game ${live?'islive':''}" data-i="${i}" data-status="${sgroup}" data-free="${freeForYou(g)?1:0}" data-fav="${favForGame(g)?1:0}">
+      return `<div class="game ${live?'islive':''}" data-i="${i}" data-status="${sgroup}" data-sport="${g._sport||''}" data-free="${freeForYou(g)?1:0}" data-fav="${favForGame(g)?1:0}">
         <div class="grow"><div class="time">${g.time} <span class="ampm">${g.ap}</span></div>
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">
@@ -422,7 +428,21 @@
           ${center}
           <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.name}<span>${sub(g.b)}</span></div></div></div>
         <div class="watch"><div class="wlabel"><span>Where to watch</span><span class="chev">All channels ›</span></div><div class="chips">${chips}</div>${black}</div></div>`;
-    }).join("");
+    };
+    let ord=games.map((g,i)=>i);
+    if(allMode && !demoMode){
+      const SP=['football','basketball','baseball','hockey','soccer','golf'];
+      ord.sort((x,y)=>{ const a=games[x],b=games[y]; const sa=SP.indexOf(a._sport),sb=SP.indexOf(b._sport);
+        if(sa!==sb) return (sa<0?99:sa)-(sb<0?99:sb);
+        return String(a.startISO||'').localeCompare(String(b.startISO||'')); });
+      let cur=null; const parts=[];
+      ord.forEach(i=>{ const g=games[i]; const sp=g._sport||'';
+        if(sp!==cur){ cur=sp; parts.push(`<div class="sportbanner" data-sportgrp="${sp}">${SPORT_EMOJI[sp]||'🏆'} ${g._sportLbl||'Other'}</div>`); }
+        parts.push(rowHTML(g,i)); });
+      list.innerHTML=parts.join("");
+    } else {
+      list.innerHTML=ord.map(i=>rowHTML(games[i],i)).join("");
+    }
     list.querySelectorAll('.game').forEach(el=>{
       el.onclick=()=>openDetail(+el.dataset.i);
       el.querySelector('[data-star]').onclick=e=>{e.stopPropagation();const i=+el.dataset.i;games[i].fav=!games[i].fav;render();applyFilters();};
@@ -577,6 +597,9 @@
 
   function wire(id){const t=document.getElementById(id);t.onclick=()=>{t.classList.toggle('on');applyFilters();};return t;}
   const freeT=wire('freeToggle'),teamsT=wire('teamsToggle');
+  const allT=document.getElementById('allToggle');
+  allT.classList.toggle('on', allMode);
+  allT.onclick=()=>{ allMode=!allMode; allT.classList.toggle('on',allMode); try{localStorage.setItem('gdr_all',JSON.stringify(allMode));}catch(e){} render(); if(!demoMode) fetchLive(); };
   let statusFilter=(()=>{ try{ return localStorage.getItem('gdr_status')||'upcoming'; }catch(e){ return 'upcoming'; } })();
   function applyFilters(){const fo=freeT.classList.contains('on'),fav=teamsT.classList.contains('on');let n=0;
     const ld=document.getElementById('liveDot'); if(ld) ld.classList.toggle('on', games.some(g=>g.status==='live'));
@@ -585,6 +608,9 @@
       if(fo&&g.dataset.free!=="1")show=false;if(fav&&g.dataset.fav!=="1")show=false;
       g.classList.toggle('hidden',!show);if(show)n++;});
     const lbl=statusFilter==='final'?'final':statusFilter==='upcoming'?'upcoming':'live';
+    document.querySelectorAll('.sportbanner').forEach(bn=>{ let vis=false,el=bn.nextElementSibling;
+      while(el && !el.classList.contains('sportbanner')){ if(el.classList.contains('game')&&!el.classList.contains('hidden')){vis=true;break;} el=el.nextElementSibling; }
+      bn.classList.toggle('hidden',!vis); });
     document.getElementById('count').textContent=n+" "+lbl+" game"+(n===1?"":"s")+" today";}
   function setStatus(v,save){ statusFilter=v;
     document.querySelectorAll('#statusseg button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
@@ -676,10 +702,20 @@
       // the next ET day — the local-day filter in applyDemo keeps only the right ones.
       const sel = liveDate || ymd(new Date());
       const nd = new Date(+sel.slice(0,4), +sel.slice(4,6)-1, +sel.slice(6,8), 12); nd.setDate(nd.getDate()+1);
-      const urls = [sel, ymd(nd)].map(d=>'/api/scores?league='+liveLeague+'&date='+d);
-      const results = await Promise.all(urls.map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():{games:[]}).catch(()=>({games:[]}))));
+      const days=[sel, ymd(nd)];
+      // One league normally; in All-games mode, every wired sport for the current level.
+      let leagues;
+      if(allMode){ const seen=new Set(); leagues=[];
+        Object.keys(SPORTMAP).forEach(sp=>{ const info=sportInfo(sp,curLevel); if(info.lg && !seen.has(info.lg)){ seen.add(info.lg); leagues.push({sp,lbl:info.lbl,lg:info.lg}); } });
+      } else { leagues=[{sp:curSport, lbl:sportInfo(curSport,curLevel).lbl, lg:liveLeague}]; }
+      const reqs=[];
+      leagues.forEach(L=> days.forEach(d=> reqs.push(
+        fetch('/api/scores?league='+L.lg+'&date='+d,{cache:'no-store'})
+          .then(r=>r.ok?r.json():{games:[]}).catch(()=>({games:[]}))
+          .then(data=>({L,gm:data.games||[]})) )));
+      const results = await Promise.all(reqs);
       const byId = new Map();
-      results.forEach(data=>(data.games||[]).forEach(g=>{ if(g && g.id!=null && !byId.has(g.id)) byId.set(g.id,g); }));
+      results.forEach(({L,gm})=>gm.forEach(g=>{ if(g && g.id!=null && !byId.has(g.id)){ g._sport=L.sp; g._sportLbl=L.lbl; byId.set(g.id,g); } }));
       liveGames = [...byId.values()].map(g=>{ const t=g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
       updatePips();
       if(!demoMode){ applyDemo(); render(); }
