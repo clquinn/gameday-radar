@@ -19,14 +19,24 @@
     --success:#3dcc8e; --success-bg:rgba(0,186,124,.17);
     --warning:#fad333; --warning-bg:rgba(250,211,51,.17);
     --danger:#f87171;
+    --row-odd:#10151d; --row-even:#1c2635;
+  }
+  [data-theme="light"]{
+    --bg:#eef2f7; --card:#ffffff; --card2:#f4f7fb; --muted:#e8edf4; --border:#d3dbe5;
+    --fg:#0d1620; --fg-muted:#4a5866; --fg-subtle:#697682;
+    --primary:#2f6bd6; --primary-fg:#ffffff;
+    --success:#0b9d61; --success-bg:rgba(11,157,97,.14);
+    --warning:#9a6a06; --warning-bg:rgba(176,122,9,.16);
+    --danger:#d23b3b;
+    --row-odd:#ffffff; --row-even:#eef3f9;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:#06080c;color:var(--fg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
   body{display:flex;justify-content:center;}
   .phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 0 0 1px var(--border);}
   .scroll{min-height:100vh;padding-bottom:28px;}
 
-  .top{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--bg) 70%,rgba(11,15,20,.92));padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--border);backdrop-filter:blur(6px);}
+  .top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--border);backdrop-filter:blur(6px);}
   .brand{display:flex;align-items:center;justify-content:space-between;}
   .brand h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;} .brand h1 b{color:var(--success);}
   .brand h1 em{font-style:italic;color:#2be88a;font-weight:600;font-size:12px;margin-left:5px;letter-spacing:.02em;}
@@ -62,7 +72,7 @@
   @keyframes rblip{0%,100%{opacity:.25;}8%{opacity:1;}35%{opacity:.5;}}
   .hicons{display:flex;gap:8px;}
   .icn{width:38px;height:38px;border:1px solid var(--border);border-radius:11px;background:var(--muted);display:grid;place-items:center;font-size:17px;cursor:pointer;color:var(--fg-muted);}
-  .icn:active{background:#222c3b;}
+  .icn:active{background:var(--muted);}
   .datebar{display:flex;align-items:center;gap:10px;margin-top:12px;}
   .datebar .nav{width:30px;height:30px;border-radius:9px;border:1px solid var(--border);background:var(--muted);color:var(--fg-muted);display:grid;place-items:center;cursor:pointer;font-size:15px;}
   .datebar .today{font-weight:700;font-size:15px;} .datebar .today span{color:var(--fg-subtle);font-weight:500;}
@@ -81,7 +91,7 @@
   .sports{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 2px;scrollbar-width:none;} .sports::-webkit-scrollbar{display:none}
   .sport{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--fg-muted);font-weight:600;font-size:13px;cursor:pointer;} .sport .e{font-size:16px;} .sport.on{background:var(--fg);color:var(--bg);border-color:var(--fg);}
   .lvlchip{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid rgba(61,204,142,.45);background:var(--muted);color:#3dcc8e;font-weight:700;font-size:13px;cursor:pointer;}
-  .lvlchip:active{background:#1d2a24;}
+  .lvlchip:active{background:var(--muted);}
 
   .controls{display:flex;align-items:center;gap:16px;padding:12px 16px 4px;}
   .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;} .toggle .lab{font-size:13px;font-weight:600;color:var(--fg-muted);}
@@ -92,7 +102,7 @@
 
   .list{padding:4px 12px 0;}
   .game{border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:9px;cursor:pointer;transition:.12s;}
-  .game:nth-child(odd){background:#10151d;} .game:nth-child(even){background:#1c2635;} .game:active{border-color:var(--fg-subtle);}
+  .game:nth-child(odd){background:var(--row-odd);} .game:nth-child(even){background:var(--row-even);} .game:active{border-color:var(--fg-subtle);}
   .game.islive{border-color:rgba(61,204,142,.45);}
   .grow{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
   .time{font-size:13px;font-weight:700;color:var(--fg-muted);} .time .ampm{color:var(--fg-subtle);font-weight:600;font-size:11px;}
@@ -225,6 +235,9 @@
   <div class="panel" id="settings">
     <div class="phead"><div class="back" data-close>‹</div><div class="pt">Settings</div></div>
     <div class="pbody">
+      <div class="field"><label>Appearance</label>
+        <div class="hint">Switch between light and dark.</div>
+        <div class="seg" id="themeSeg"><button data-t="light">☀︎ Light</button><button data-t="dark">🌙 Dark</button></div></div>
       <div class="field"><label>Demo mode <span class="badge port">Sample live scores</span></label>
         <div class="hint">Shows a few games as live with ticking scores even when nothing's really on — great for showing the app off. Turn off to see only real games.</div>
         <div class="toggle" id="demoToggle"><div class="sw"></div><div class="lab">Demo live scores</div></div></div>
@@ -522,10 +535,10 @@
   const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const dows=["SUN","MON","TUE","WED","THU","FRI","SAT"];const week=document.getElementById('week');
   (function(){
-    const today=new Date(); const start=new Date(today); start.setDate(today.getDate()-1);
+    const today=new Date(); const start=new Date(today); start.setDate(today.getDate()-30);
     const lab0=document.querySelector('.today');
     if(lab0) lab0.innerHTML='Today <span>· '+today.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</span>';
-    for(let k=0;k<45;k++){
+    for(let k=0;k<75;k++){   // ~30 days back + today + ~44 forward
       const dt=new Date(start); dt.setDate(start.getDate()+k);
       const isToday=ymd(dt)===ymd(today);
       const first=dt.getDate()===1;
@@ -543,6 +556,7 @@
       };
       week.appendChild(el);
     }
+    const tEl=week.querySelector('.day.on'); if(tEl) requestAnimationFrame(()=>tEl.scrollIntoView({inline:'center',block:'nearest'}));
   })();
 
   // Light the dot under each date that actually has games (for the league in view).
@@ -689,6 +703,13 @@
   buildOpts();buildAreas();render();detectLocation();loadChannels();
   setInterval(detectLocation, 15*60*1000);   // re-check location every 15 min so it follows you as you travel
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') detectLocation(); });
+
+  // Light / dark theme
+  function applyTheme(t){ const v=(t==='light')?'light':'dark'; document.documentElement.setAttribute('data-theme',v);
+    document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===v)); }
+  let curTheme=(()=>{ try{ return localStorage.getItem('gdr_theme')||'dark'; }catch(e){ return 'dark'; } })();
+  applyTheme(curTheme);
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.onclick=()=>{ curTheme=b.dataset.t; try{localStorage.setItem('gdr_theme',curTheme);}catch(e){} applyTheme(curTheme); });
   setLevel(curLevel,false);   // relabel sport chips for the saved level + fetch its league
   setInterval(fetchLive, 60000);
 </script>
