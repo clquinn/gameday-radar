@@ -629,7 +629,10 @@
       games = DEMO_GAMES;
       DEMO_GAMES.forEach(g=>{ if(!g.demo)return; g.status='live'; g.score={a:g.seed.a,b:g.seed.b}; g._per=g.seed.per; g._sec=g.seed.sec; g.clock=fmtClock(g._per,g._sec); });
     } else {
-      games = liveGames || [];
+      // Scope to the selected day (local tz). Some feeds — college football especially —
+      // return a whole week at once, so filter to the picked day ourselves.
+      const sel = liveDate || ymd(new Date());
+      games = (liveGames||[]).filter(g=> !g.startISO || ymd(new Date(g.startISO))===sel );
     }
   }
   function fmtTime(iso){ const d=new Date(iso); let h=d.getHours(); const m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12; if(h===0)h=12; return {time:h+':'+String(m).padStart(2,'0'), ap}; }
