@@ -490,8 +490,8 @@
   function buildAreas(){
     const det=AREAS.find(a=>a.detected);
     document.getElementById('detected').innerHTML=placeHTML(det,true);
-    document.getElementById('places').innerHTML=AREAS.filter(a=>!a.detected).map(a=>placeHTML(a,false)).join("");
-    document.querySelectorAll('[data-area]').forEach(el=>el.onclick=()=>{currentArea=AREAS.find(a=>a.name===el.dataset.area);saveSettings();document.getElementById('areas').classList.remove('open');render();});
+    document.getElementById('places').innerHTML=AREAS.filter(a=>!a.detected && a.name!==(det&&det.name)).map(a=>placeHTML(a,false)).join("");
+    document.querySelectorAll('[data-area]').forEach(el=>el.onclick=()=>{currentArea=AREAS.find(a=>a.name===el.dataset.area);saveSettings();document.getElementById('areas').classList.remove('open');buildAreas();render();loadChannels();});
   }
   function placeHTML(a,detected){
     const on=a.name===currentArea.name;
@@ -687,6 +687,8 @@
   setInterval(simTick,1000);
   applyDemo();
   buildOpts();buildAreas();render();detectLocation();loadChannels();
+  setInterval(detectLocation, 15*60*1000);   // re-check location every 15 min so it follows you as you travel
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') detectLocation(); });
   setLevel(curLevel,false);   // relabel sport chips for the saved level + fetch its league
   setInterval(fetchLive, 60000);
 </script>
