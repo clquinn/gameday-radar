@@ -111,6 +111,12 @@
   .match{display:flex;align-items:center;gap:10px;}
   .team{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;}
   .logo{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;letter-spacing:.3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92), inset 0 0 0 3.5px rgba(0,0,0,.2), 0 2px 7px rgba(0,0,0,.45);text-shadow:0 1px 2px rgba(0,0,0,.4);}
+  @keyframes winGlow{
+    0%,100%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 2px rgba(34,197,94,.9),0 0 8px 2px rgba(34,197,94,.5);}
+    50%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 3px rgba(34,197,94,1),0 0 17px 6px rgba(34,197,94,.85);}
+  }
+  .logo.win{animation:winGlow 1.5s ease-in-out infinite;}
+  @media (prefers-reduced-motion:reduce){ .logo.win{animation:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 3px rgba(34,197,94,1),0 0 12px 4px rgba(34,197,94,.75);} }
   .tname{font-size:12px;font-weight:600;color:var(--fg);text-align:center;line-height:1.15;} .tname span{display:block;color:var(--fg-subtle);font-size:10px;font-weight:500;}
   .tname .ball{color:var(--warning);font-weight:700;}
   .vs{font-size:11px;font-weight:700;color:var(--fg-subtle);flex:0 0 auto;}
@@ -377,6 +383,7 @@
     list.innerHTML=games.map((g,i)=>{
       const live=g.status==="live"&&g.score;
       const final=g.status==="final"&&g.score;
+      const winA=final&&g.score.a>g.score.b, winB=final&&g.score.b>g.score.a;
       const sgroup=g.status==="live"?"live":(g.status==="final"?"final":"upcoming");
       const pill=g.status==="live"?`<span class="pill live"><span class="dot"></span>Live</span>`
         :g.status==="final"?`<span class="pill final">Final</span>`
@@ -398,9 +405,9 @@
         <div class="grow"><div class="time">${g.time} <span class="ampm">${g.ap}</span></div>
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">
-          <div class="team"><div class="logo" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.name}<span>${sub(g.a)}</span></div></div>
+          <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.name}<span>${sub(g.a)}</span></div></div>
           ${center}
-          <div class="team"><div class="logo" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.name}<span>${sub(g.b)}</span></div></div></div>
+          <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.name}<span>${sub(g.b)}</span></div></div></div>
         <div class="watch"><div class="wlabel"><span>Where to watch</span><span class="chev">All channels ›</span></div><div class="chips">${chips}</div>${black}</div></div>`;
     }).join("");
     list.querySelectorAll('.game').forEach(el=>{
@@ -412,13 +419,14 @@
 
   function openDetail(i){
     const g=games[i];const live=g.status==="live"&&g.score;
+    const fin=g.status==="final"&&g.score;const dwA=fin&&g.score.a>g.score.b,dwB=fin&&g.score.b>g.score.a;
     const bcast=g.watch.filter(w=>BROADCAST.includes(w.s));
     const stream=g.watch.filter(w=>w.stream);
     const other=g.watch.filter(w=>!w.stream && !BROADCAST.includes(w.s)); // regional sports nets (MSG, Bally, etc.)
     let html=`<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">
-        <div class="logo" style="width:34px;height:34px;border-radius:9px;background:${g.a.c};font-size:12px">${g.a.ab}</div>
+        <div class="logo${dwA?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.a.c};font-size:12px">${g.a.ab}</div>
         <div style="font-weight:800;text-align:center">${g.a.name} <span style="color:var(--fg-subtle);font-weight:600">vs</span> ${g.b.name}</div>
-        <div class="logo" style="width:34px;height:34px;border-radius:9px;background:${g.b.c};font-size:12px">${g.b.ab}</div></div>`;
+        <div class="logo${dwB?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.b.c};font-size:12px">${g.b.ab}</div></div>`;
     if(live) html+=`<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 16px"><div style="font-size:28px;font-weight:800">${g.score.a} <span style="color:var(--fg-subtle)">–</span> ${g.score.b}</div><span class="pill live"><span class="dot"></span>${g.clock}</span></div>`;
     else html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px;text-align:center">${g.time} ${g.ap} ${tzAbbr()} · 📍 ${currentArea.name}</div>`;
     if(g.blackout) html+=`<div class="blackout" style="margin-bottom:16px">⚠ This game may be blacked out in ${currentArea.name.split(',')[0]}</div>`;
