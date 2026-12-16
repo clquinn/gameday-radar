@@ -694,6 +694,7 @@
   function tzAbbr(){ try{ return new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value; }catch(e){ return ''; } }
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
+    const view=()=>[allMode,curLevel,liveLeague,liveDate].join('|'), asked=view();
     try{
       // Always request the selected day explicitly (not sending a date makes the feed
       // default to the last completed slate, so "Today" could show nothing). Also pull
@@ -713,6 +714,7 @@
           .then(r=>r.ok?r.json():{games:[]}).catch(()=>({games:[]}))
           .then(data=>({L,gm:data.games||[]})) )));
       const results = await Promise.all(reqs);
+      if(view()!==asked) return; // user switched sport/level/day meanwhile; ignore this late reply
       const byId = new Map();
       results.forEach(({L,gm})=>gm.forEach(g=>{ if(g && g.id!=null && !byId.has(g.id)){ g._sport=L.sp; g._sportLbl=L.lbl; byId.set(g.id,g); } }));
       liveGames = [...byId.values()].map(g=>{ const t=g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
