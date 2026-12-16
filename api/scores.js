@@ -24,6 +24,14 @@ const LEAGUE_PATHS = {
   soccer: "soccer/eng.1", // default soccer = EPL (in season in December)
 };
 
+// By default ESPN's college scoreboards only list games with ranked teams.
+// These groups ask for every Division I game (FBS for football).
+const LEAGUE_GROUPS = {
+  "college-football": "80",
+  "mens-college-basketball": "50",
+  "womens-college-basketball": "50",
+};
+
 // Streaming services (subscription) vs. broadcast/cable (treated as "free over your TV provider").
 const STREAMING = [
   "ESPN+", "Peacock", "Paramount+", "Max", "Fubo", "Sling", "Prime Video",
@@ -100,9 +108,17 @@ function mapEvent(ev, league) {
 export default async function handler(req, res) {
   const league = (req.query.league || "nhl").toLowerCase();
   const path = LEAGUE_PATHS[league] || LEAGUE_PATHS.nhl;
-  // Optional date, YYYYMMDD (8 digits). Omitted => ESPN returns today's slate.
+  // Optional date, YYYYMMDD (8 digits). Omitted => ESPN picks the slate,
+  // which can still be yesterday's in the morning, so the app sends a date for daily sports.
   const date = /^\d{8}$/.test(req.query.date || "") ? req.query.date : "";
-  const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard` + (date ? `?dates=${date}` : "");
+  const params = new URLSearchParams();
+  if (date) params.set("dates", date);
+  if (LEAGUE_GROUPS[league]) {
+    params.set("groups", LEAGUE_GROUPS[league]);
+    params.set("limit", "500");
+  }
+  const query = params.toString();
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard` + (query ? `?${query}` : "");
 
   try {
     const r = await fetch(url, { headers: { "User-Agent": "GameDayRadar/1.0" } });
