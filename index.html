@@ -521,12 +521,11 @@
       const dt=new Date(start); dt.setDate(start.getDate()+k);
       const isToday=ymd(dt)===ymd(today);
       const first=dt.getDate()===1;
-      const has=(dt.getDate()%7!==2);
       const el=document.createElement('div');
       el.className='day'+(isToday?' on':'');
       el.dataset.date=ymd(dt); el.dataset.today=isToday?'1':'';
       el.dataset.label=dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-      el.innerHTML=`<div class="dow">${first?MONTHS[dt.getMonth()]:dows[dt.getDay()]}</div><div class="num">${dt.getDate()}</div><div class="pip ${has?'':'none'}"></div>`;
+      el.innerHTML=`<div class="dow">${first?MONTHS[dt.getMonth()]:dows[dt.getDay()]}</div><div class="num">${dt.getDate()}</div><div class="pip none"></div>`;
       el.onclick=()=>{
         document.querySelectorAll('.day').forEach(x=>x.classList.remove('on'));el.classList.add('on');
         liveDate = el.dataset.today ? null : el.dataset.date;
@@ -537,6 +536,15 @@
       week.appendChild(el);
     }
   })();
+
+  // Light the dot under each date that actually has games (for the league in view).
+  // The feed often returns many days at once, so one fetch lights the whole run.
+  function updatePips(){
+    const have=new Set((liveGames||[]).filter(g=>g.startISO).map(g=>ymd(new Date(g.startISO))));
+    document.querySelectorAll('#week .day').forEach(el=>{
+      const pip=el.querySelector('.pip'); if(pip) pip.classList.toggle('none', !have.has(el.dataset.date));
+    });
+  }
 
   document.querySelectorAll('.datebar .nav').forEach(n=>n.onclick=()=>{
     const days=[...document.querySelectorAll('.day')];
@@ -644,6 +652,7 @@
       if(!r.ok) throw new Error('api '+r.status);
       const data = await r.json();
       liveGames = (data.games||[]).map(g=>{ const t=g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
+      updatePips();
       if(!demoMode){ applyDemo(); render(); }
     }catch(e){ /* keep whatever we have; demo mode still works offline */ }
   }
