@@ -190,6 +190,10 @@
   .opt .ck{width:16px;height:16px;border-radius:5px;border:1px solid var(--fg-subtle);display:grid;place-items:center;font-size:11px;color:transparent;}
   .opt.on{border-color:var(--success);color:var(--fg);background:var(--success-bg);} .opt.on .ck{background:var(--success);border-color:var(--success);color:var(--primary-fg);}
   .savebtn{width:100%;border:0;background:var(--success);color:var(--primary-fg);font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:12px;cursor:pointer;margin-top:4px;}
+  .soonrow{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;color:var(--fg);font:inherit;cursor:pointer;}
+  .soonrow .sico{font-size:20px;} .soonrow .stx{flex:1;} .soonrow b{display:block;font-size:14px;} .soonrow small{color:var(--fg-subtle);font-size:11.5px;}
+  .dlg{margin:auto;width:calc(100% - 48px);max-width:340px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--fg);padding:24px 20px 20px;text-align:center;}
+  .dlg::backdrop{background:rgba(0,0,0,.6);} .dlg .dico{font-size:34px;} .dlg h2{font-size:18px;margin:8px 0;} .dlg p{font-size:14px;line-height:1.5;color:var(--fg-muted);margin:0 0 18px;}
 </style>
 </head>
 <body>
@@ -210,7 +214,7 @@
         <div class="areabtn" id="areaBtn"><span class="pin">📍</span><span class="an" id="areaName">Dallas</span><span class="cx">▾</span></div></div>
       <div class="week" id="week"></div>
     </div>
-    <div class="wrap hidden" id="levelwrap"><div class="seg" id="level"><button data-v="scholastic">Scholastic</button><button data-v="collegiate">Collegiate</button><button data-v="pro" class="on">Professional</button></div></div>
+    <div class="wrap hidden" id="levelwrap"><div class="seg" id="level"><button data-v="collegiate">Collegiate</button><button data-v="pro" class="on">Professional</button></div></div>
     <div class="sports" id="sports">
       <div class="lvlchip" id="levelchip">Pro <span style="opacity:.75;font-size:11px">▾</span></div>
     </div>
@@ -256,13 +260,22 @@
         <div class="optgrid" id="streamOpts"></div></div>
       <div class="field"><label>Default level</label>
         <div class="hint">Which competition level the app opens on.</div>
-        <div class="seg" id="levelDefault"><button data-v="scholastic">Scholastic</button><button data-v="collegiate">Collegiate</button><button data-v="pro">Professional</button></div></div>
+        <div class="seg" id="levelDefault"><button data-v="collegiate">Collegiate</button><button data-v="pro">Professional</button></div></div>
       <div class="field"><label>Default view</label>
         <div class="hint">Which tab the app opens on — Upcoming, Live, or Final.</div>
         <div class="seg" id="statusDefault"><button data-s="upcoming">Upcoming</button><button data-s="live">Live</button><button data-s="final">Final</button></div></div>
+      <div class="field"><label>More levels</label>
+        <button class="soonrow" id="scholasticBtn"><span class="sico">🏫</span><span class="stx"><b>Scholastic</b><small>High school sports</small></span><span class="badge port">Coming soon</span></button></div>
       <button class="savebtn" data-close>Save settings</button>
     </div>
   </div>
+
+  <dialog class="dlg" id="scholasticDlg" aria-labelledby="scholasticTitle">
+    <div class="dico">🏫</div>
+    <h2 id="scholasticTitle">High school sports are coming</h2>
+    <p>We’re working on bringing high school schedules to GameDay Radar, so you can find your local teams’ games right alongside college and the pros.</p>
+    <button class="savebtn" id="scholasticOk" autofocus>Got it</button>
+  </dialog>
 </div>
 
 <script>
@@ -350,13 +363,6 @@
       {sp:'lacrosse',e:'🥍',lbl:'Lacrosse',lgs:['mens-college-lacrosse','womens-college-lacrosse']},
       {sp:'fieldhockey',e:'🏑',lbl:'Field Hockey',lgs:['college-field-hockey']},
       {sp:'waterpolo',e:'🤽',lbl:'Water Polo',lgs:['mens-college-water-polo','womens-college-water-polo']},
-    ],
-    scholastic:[   // high school isn't in the free feed, so these have no leagues yet
-      {sp:'football',e:'🏈',lbl:'Football',lgs:[]},
-      {sp:'basketball',e:'🏀',lbl:'Basketball',lgs:[]},
-      {sp:'baseball',e:'⚾',lbl:'Baseball',lgs:[]},
-      {sp:'hockey',e:'🏒',lbl:'Hockey',lgs:[]},
-      {sp:'soccer',e:'⚽',lbl:'Soccer',lgs:[]},
     ],
   };
   // Names for leagues that share a chip, shown on each card.
@@ -666,9 +672,10 @@
   document.querySelectorAll('#statusseg button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,true));
   document.querySelectorAll('#statusDefault button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,true));
   setStatus(statusFilter,false);
-  const LVLN={scholastic:'Prep',collegiate:'College',pro:'Pro'};
+  const LVLN={collegiate:'College',pro:'Pro'};
   const levelchip=document.getElementById('levelchip'), levelwrap=document.getElementById('levelwrap');
-  let curLevel=(()=>{ try{ return localStorage.getItem('gdr_level')||'pro'; }catch(e){ return 'pro'; } })();
+  // (older versions could save 'scholastic', which is now a coming-soon item in Settings)
+  let curLevel=(()=>{ try{ const v=localStorage.getItem('gdr_level'); return LVLN[v]?v:'pro'; }catch(e){ return 'pro'; } })();
   let curSport='hockey';
   // The chip for a sport at this level; falls back to the men's version, then the first sport.
   function sportInfo(sport,level){ const L=SPORTS[level]||SPORTS.pro;
@@ -687,7 +694,7 @@
       liveGames = info.lgs.length ? null : [];
       applyDemo(); render();
       if(info.lgs.length) fetchLive();
-      else document.getElementById('count').textContent = (curLevel==='scholastic'?'High-school schedules aren’t in the free feed yet':'Not available from the live feed yet');
+      else document.getElementById('count').textContent = 'Not available from the live feed yet';
     }
   }
   function setLevel(v,save){ curLevel=v;
@@ -765,6 +772,11 @@
 
   (function(){ const brand=document.querySelector('.brandmark'), show=document.getElementById('logoShow');
     if(brand&&show){ brand.onclick=()=>show.classList.add('show'); show.onclick=()=>show.classList.remove('show'); } })();
+
+  const schDlg=document.getElementById('scholasticDlg');
+  document.getElementById('scholasticBtn').onclick=()=>schDlg.showModal();
+  document.getElementById('scholasticOk').onclick=()=>schDlg.close();
+  schDlg.onclick=e=>{ if(e.target===schDlg) schDlg.close(); };   // tap outside to close
 
   const demoT=document.getElementById('demoToggle');
   if(demoT){
