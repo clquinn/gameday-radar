@@ -656,10 +656,17 @@
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
     try{
-      const r = await fetch('/api/scores?league='+liveLeague+(liveDate?'&date='+liveDate:''), {cache:'no-store'});
-      if(!r.ok) throw new Error('api '+r.status);
-      const data = await r.json();
-      liveGames = (data.games||[]).map(g=>{ const t=g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
+      // Always request the selected day explicitly (not sending a date makes the feed
+      // default to the last completed slate, so "Today" could show nothing). Also pull
+      // the next day: the feed groups by Eastern time, so a late West-Coast game lands on
+      // the next ET day — the local-day filter in applyDemo keeps only the right ones.
+      const sel = liveDate || ymd(new Date());
+      const nd = new Date(+sel.slice(0,4), +sel.slice(4,6)-1, +sel.slice(6,8), 12); nd.setDate(nd.getDate()+1);
+      const urls = [sel, ymd(nd)].map(d=>'/api/scores?league='+liveLeague+'&date='+d);
+      const results = await Promise.all(urls.map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():{games:[]}).catch(()=>({games:[]}))));
+      const byId = new Map();
+      results.forEach(data=>(data.games||[]).forEach(g=>{ if(g && g.id!=null && !byId.has(g.id)) byId.set(g.id,g); }));
+      liveGames = [...byId.values()].map(g=>{ const t=g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
       updatePips();
       if(!demoMode){ applyDemo(); render(); }
     }catch(e){ /* keep whatever we have; demo mode still works offline */ }
