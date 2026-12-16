@@ -299,6 +299,45 @@
   let myTeams=_ls('gdr_teams',[]);   // followed team abbreviations — every game they play shows under My teams
   function favForGame(g){ return g.fav || myTeams.includes(g.a.ab) || myTeams.includes(g.b.ab); }
   let currentArea=AREAS.find(a=>a.name===_ls('gdr_area',null))||AREAS[0];
+  let myZip = (()=>{ try{ return localStorage.getItem('gdr_zip')||null; }catch(e){ return null; } })();
+  let channelData = {};   // app provider name -> { CALLSIGN: channelNumber }  (real, from TV Media)
+  // Match one of the app's provider names to a TV Media lineup for this ZIP.
+  function matchLineup(appName, providers){
+    const tokens = { "Cox":["cox"], "Spectrum":["spectrum","charter"], "AT&T U-verse":["at&t","uverse","u-verse"],
+      "Xfinity":["xfinity","comcast"], "DirecTV Satellite":["directv","direct tv"], "DirecTV Stream":["directv stream"],
+      "Fubo":["fubo"], "YouTube TV":["youtube"], "Sling TV":["sling"] }[appName] || [appName.toLowerCase()];
+    const norm = s => (s||"").toLowerCase();
+    return providers.find(p => tokens.some(t => norm(p.providerName).includes(t)));
+  }
+  // Find a game network's real channel number in a provider's channel map.
+  function findChannel(chMap, net){
+    if(!chMap) return null;
+    const N = String(net).toUpperCase().replace(/\s+/g,'');
+    if(chMap[N]!=null) return chMap[N];
+    for(const suf of ['-HD','HD','-TV','-DT']){ if(chMap[N+suf]!=null) return chMap[N+suf]; }
+    // key whose base (strip trailing -HD/-TV/-DT/digits) equals the network
+    for(const k of Object.keys(chMap)){ if(k.replace(/[-\s]?(HD|TV|DT|SD)?\d*$/,'')===N) return chMap[k]; }
+    // local broadcast affiliate: K/W + network, e.g. KABC-TV, KCBS-TV, KNBC
+    if(['ABC','CBS','NBC','FOX','CW','PBS'].includes(N)){
+      for(const k of Object.keys(chMap)){ if(/^[KW]/.test(k) && k.replace(/[^A-Z]/g,'').includes(N)) return chMap[k]; }
+    }
+    return null;
+  }
+  async function loadChannels(){
+    if(!/^https?:$/.test(location.protocol) || !myZip) return;
+    try{
+      const r = await fetch('/api/channels?zip='+encodeURIComponent(myZip));
+      const d = await r.json(); if(!d.ok || !d.providers) return;
+      const want = [...new Set([...myProviders, ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
+      for(const p of want){
+        if(channelData[p]) continue;
+        const lu = matchLineup(p, d.providers); if(!lu) continue;
+        const cr = await fetch('/api/channels?zip='+encodeURIComponent(myZip)+'&lineup='+encodeURIComponent(lu.lineupID));
+        const cd = await cr.json(); if(cd.ok && cd.channels) channelData[p]=cd.channels;
+      }
+      if(document.getElementById('detail').classList.contains('open')){ const i=+document.getElementById('detail').dataset.i; if(!isNaN(i)) openDetail(i); }
+    }catch(e){}
+  }
   function detectLocation(){
     if(!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(async pos=>{
@@ -308,7 +347,9 @@
         if(!r.ok) return; const d=await r.json();
         const city=d.city||d.locality||d.principalSubdivision;
         const st=(d.principalSubdivisionCode||'').replace(/^US-/,'');
-        const name=city?(st?city+', '+st:city):null; if(!name) return;
+        const name=city?(st?city+', '+st:city):null;
+        if(d.postcode){ myZip=String(d.postcode).trim(); try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
+        if(!name) return;
         const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
         det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
         if(wasOn){ currentArea=det; saveSettings(); }
@@ -399,8 +440,10 @@
       bcast.forEach(w=>{
         const provs=currentArea.providers.filter(p=>ptype(p)==="area");
         provs.sort((a,b)=>(myProviders.includes(b)?1:0)-(myProviders.includes(a)?1:0));
-        const rows=provs.map(p=>{const mine=myProviders.includes(p);const c=PROV_CH[w.s][p];
-          const disp=c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>—</small></span>`:`<span class="ch">Ch ${c}</span>`;
+        const rows=provs.map(p=>{const mine=myProviders.includes(p);
+          const real=findChannel(channelData[p], w.s); const c = real!=null ? real : PROV_CH[w.s][p];
+          const disp = real!=null ? `<span class="ch">Ch ${real}</span>`
+            : c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>—</small></span>`:`<span class="ch">Ch ${c}</span>`;
           return `<div class="prov ${mine?'mine':''}"><div class="pn">${p}${mine?'<span class="mineflag">Yours</span>':''}</div>${disp}</div>`;}).join("");
         html+=`<div class="netblock"><div class="nethead"><div class="netlogo">${w.s}</div><div class="netname">${w.s}<small class="freenote">Free over your TV provider</small></div></div>${rows}</div>`;
       });
@@ -410,7 +453,10 @@
     if(other.length){
       html+=`<div class="sect"><h3>📡 Regional &amp; other TV</h3>`;
       other.forEach(w=>{
-        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag free">Free</span><small class="freenote" style="display:block;margin-top:2px">Free over your TV provider</small></div><button class="watchbtn">Watch</button></div>`;
+        // real channel number on the user's own providers, if we have it
+        const hits=myProviders.map(p=>{const c=findChannel(channelData[p], w.s); return c!=null?`${p.split(' ')[0]} ch ${c}`:null;}).filter(Boolean);
+        const sub = hits.length ? hits.join(" · ") : "Free over your TV provider";
+        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag free">Free</span><small class="freenote" style="display:block;margin-top:2px">${sub}</small></div><button class="watchbtn">Watch</button></div>`;
       });
       html+=`</div>`;
     }
@@ -429,6 +475,7 @@
       openDetail(i); render(); applyFilters();
     });
     const dp=document.getElementById('detail'); dp.scrollTop=0; window.scrollTo(0,0);
+    dp.dataset.i=i;
     dp.classList.add('open');
   }
 
@@ -452,7 +499,7 @@
     document.getElementById('provPort').innerHTML=PROVIDERS.filter(p=>p.type==="portable").map(p=>optHTML(p.name,myProviders.includes(p.name))).join("");
     document.querySelectorAll('#provArea .opt,#provPort .opt').forEach(o=>o.onclick=()=>{const p=o.dataset.opt;
       if(myProviders.includes(p))myProviders=myProviders.filter(x=>x!==p);else myProviders.push(p);
-      saveSettings();o.classList.toggle('on',myProviders.includes(p));render();buildAreas();});
+      saveSettings();o.classList.toggle('on',myProviders.includes(p));render();buildAreas();loadChannels();});
     document.getElementById('streamOpts').innerHTML=ALL_STREAMING.map(s=>optHTML(s,myStreaming.includes(s))).join("");
     document.querySelectorAll('#streamOpts .opt').forEach(o=>o.onclick=()=>{const s=o.dataset.opt;
       if(myStreaming.includes(s))myStreaming=myStreaming.filter(x=>x!==s);else myStreaming.push(s);
@@ -612,7 +659,7 @@
   }
   setInterval(simTick,1000);
   applyDemo();
-  buildOpts();buildAreas();render();detectLocation();
+  buildOpts();buildAreas();render();detectLocation();loadChannels();
   setLevel(curLevel,false);   // relabel sport chips for the saved level + fetch its league
   setInterval(fetchLive, 60000);
 </script>
