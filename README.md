@@ -9,7 +9,7 @@ See which games are on today and **where to watch them** — free options first 
 
 ## How it works
 
-The page calls `/api/scores?league=nhl` (also nfl, nba, mlb, soccer). The backend fetches ESPN, normalizes the games, and the page renders them. **Demo mode** (Settings → Demo mode) shows sample "live" games with ticking scores so the app looks alive even when nothing is really on — handy for showing people.
+The page calls `/api/scores?league=nhl&date=20261216` (one league, or several separated by commas). The sports shown are listed in `SPORTS` in `index.html`; their feed paths are in `LEAGUE_PATHS` in `api/scores.js`. The backend fetches ESPN, normalizes the games, and the page renders them. **Demo mode** (Settings → Demo mode) shows sample "live" games with ticking scores so the app looks alive even when nothing is really on — handy for showing people.
 
 ## Deploy (Vercel)
 
