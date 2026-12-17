@@ -378,6 +378,8 @@
   // Plain names for the league abbreviations, shown on the dividers so people learn that NCAAF is football.
   const PLAIN_NAME={NFL:'Football',NCAAF:'Football','UFL / CFL':'Football',NBA:'Basketball',WNBA:'Women’s Basketball',NCAAM:'Men’s Basketball',NCAAW:'Women’s Basketball',
     MLB:'Baseball',NCAA:'Baseball',NHL:'Hockey',NCAAH:'Hockey',UFC:'Mixed Martial Arts'};
+  // The buttons use the plain names too, except where that would repeat (a second "Football") or say less (UFC).
+  const chipName=s=>s.sp==='football-alt'||s.sp==='mma' ? s.lbl : PLAIN_NAME[s.lbl]||s.lbl;
   // Women's leagues. Open ones (UFC, racing) field both and always show; everything else is men's.
   const WOMENS=new Set(['wnba','soccer-nwsl','lpga','wta','womens-college-basketball','college-softball','womens-college-hockey','womens-college-soccer',
     'womens-college-volleyball','womens-college-lacrosse','college-field-hockey','womens-college-water-polo']);
@@ -704,7 +706,7 @@
     const bar=document.getElementById('sports'); bar.querySelectorAll('.sport').forEach(x=>x.remove());
     sportsFor(curLevel).forEach(s=>{ const el=document.createElement('div');
       el.className='sport'+(s.sp===curSport?' on':''); el.dataset.sport=s.sp;
-      el.innerHTML=`<span class="e">${s.e}</span><span class="lbl">${s.lbl}</span>`;
+      el.innerHTML=`<span class="e">${s.e}</span><span class="lbl">${chipName(s)}</span>`;
       el.onclick=()=>{ bar.querySelectorAll('.sport').forEach(x=>x.classList.remove('on')); el.classList.add('on'); curSport=s.sp; applySportLevel(); };
       bar.appendChild(el); });
   }
