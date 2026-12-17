@@ -93,7 +93,7 @@
   .lvlchip{position:sticky;left:0;z-index:2;box-shadow:0 0 0 8px var(--bg);flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid rgba(61,204,142,.45);background:var(--muted);color:#3dcc8e;font-weight:700;font-size:13px;cursor:pointer;}
   .lvlchip:active{background:var(--muted);}
 
-  .controls{display:flex;align-items:center;gap:16px;padding:12px 16px 4px;}
+  .switches{display:flex;justify-content:center;gap:12px;padding:12px 16px 6px;} .switches .toggle{gap:7px;}
   .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;} .toggle .lab{font-size:13px;font-weight:600;color:var(--fg-muted);}
   .sw{width:42px;height:24px;border-radius:999px;background:var(--muted);border:1px solid var(--border);position:relative;transition:.18s;}
   .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--fg-subtle);transition:.18s;}
@@ -129,6 +129,7 @@
   @media (prefers-reduced-motion:reduce){ .logo.win{animation:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 3px rgba(34,197,94,1),0 0 12px 4px rgba(34,197,94,.75);} }
   .tname{font-size:12px;font-weight:600;color:var(--fg);text-align:center;line-height:1.15;} .tname span{display:block;color:var(--fg-subtle);font-size:10px;font-weight:500;}
   .tname .ball{color:var(--warning);font-weight:700;}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;} .spico{font-size:20px;line-height:1;}
   .vs{font-size:11px;font-weight:700;color:var(--fg-subtle);flex:0 0 auto;}
   .scorebox{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;min-width:84px;}
   .scorebox .sc{font-size:23px;font-weight:800;letter-spacing:.01em;white-space:nowrap;}
@@ -220,7 +221,7 @@
       <div class="lvlchip" id="levelchip">Pro <span style="opacity:.75;font-size:11px">▾</span></div>
     </div>
     <div style="padding:12px 16px 0;"><div class="seg" id="statusseg"><button data-s="upcoming" class="on">Upcoming</button><button data-s="live">Live<span class="tabdot" id="liveDot"></span></button><button data-s="final">Final</button></div></div>
-    <div class="controls">
+    <div class="switches">
       <div class="toggle" id="freeToggle"><div class="sw"></div><div class="lab">Free only</div></div>
       <div class="toggle" id="teamsToggle"><div class="sw"></div><div class="lab">My teams</div></div>
       <div class="toggle" id="allToggle"><div class="sw"></div><div class="lab">All games</div></div>
@@ -479,6 +480,7 @@
         : final
         ? `<div class="scorebox"><div class="sc">${g.score.a}<i>–</i>${g.score.b}</div><div class="fin">Final</div></div>`
         : `<div class="vs">vs</div>`;
+      const icon=g._emoji||(demoMode?'🏒':'');   // the sport, so a long list is easy to follow (demo games are NHL)
       const chips=g.watch.map(w=>{
         const t=tagFor(w);let num="";
         if(BROADCAST.includes(w.s)){const h=inlineHint(w.s);if(h)num=`<span class="num">${h}</span>`;}
@@ -490,7 +492,7 @@
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">${isEvent(g)?`<div class="evt"><span class="ee">${g._emoji||'🏆'}</span><div><div class="et">${g.title}</div><div class="es">${g.sub||''}</div></div></div></div>`:`
           <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.name}<span>${sub(g.a)}</span></div></div>
-          ${center}
+          <div class="mid">${icon?`<span class="spico">${icon}</span>`:''}${center}</div>
           <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.name}<span>${sub(g.b)}</span></div></div></div>`}
         <div class="watch"><div class="wlabel"><span>Where to watch</span><span class="chev">All channels ›</span></div><div class="chips">${chips||'<span class="lgname" style="margin:0">No TV listed yet</span>'}</div>${black}</div></div>`;
     };
