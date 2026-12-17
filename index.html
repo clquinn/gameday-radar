@@ -416,15 +416,16 @@
   }
   async function loadChannels(){
     if(!/^https?:$/.test(location.protocol) || !myZip) return;
+    const zip = myZip;   // ignore replies for this ZIP if you've moved on by the time they arrive
     try{
-      const r = await fetch('/api/channels?zip='+encodeURIComponent(myZip));
+      const r = await fetch('/api/channels?zip='+encodeURIComponent(zip));
       const d = await r.json(); if(!d.ok || !d.providers) return;
       const want = [...new Set([...myProviders, ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
       for(const p of want){
         if(channelData[p]) continue;
         const lu = matchLineup(p, d.providers); if(!lu) continue;
-        const cr = await fetch('/api/channels?zip='+encodeURIComponent(myZip)+'&lineup='+encodeURIComponent(lu.lineupID));
-        const cd = await cr.json(); if(cd.ok && cd.channels) channelData[p]=cd.channels;
+        const cr = await fetch('/api/channels?zip='+encodeURIComponent(zip)+'&lineup='+encodeURIComponent(lu.lineupID));
+        const cd = await cr.json(); if(zip!==myZip) return; if(cd.ok && cd.channels) channelData[p]=cd.channels;
       }
       if(document.getElementById('detail').classList.contains('open')){ const i=+document.getElementById('detail').dataset.i; if(!isNaN(i)) openDetail(i); }
     }catch(e){}
@@ -439,14 +440,15 @@
         const city=d.city||d.locality||d.principalSubdivision;
         const st=(d.principalSubdivisionCode||'').replace(/^US-/,'');
         const name=city?(st?city+', '+st:city):null;
-        if(d.postcode){ myZip=String(d.postcode).trim(); try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
+        if(d.postcode){ const zip=String(d.postcode).trim(); if(zip!==myZip) channelData={};   // new ZIP: the old place's channel numbers no longer apply
+          myZip=zip; try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
         if(!name) return;
         const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
         det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
         if(wasOn){ currentArea=det; saveSettings(); }
         buildAreas(); render();
       }catch(e){}
-    }, ()=>{}, {timeout:8000, maximumAge:600000});
+    }, ()=>{}, {timeout:8000, maximumAge:60000});
   }
   function saveSettings(){ try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
 
