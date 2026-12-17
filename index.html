@@ -93,7 +93,7 @@
   .lvlchip{position:sticky;left:0;z-index:2;box-shadow:0 0 0 8px var(--bg);flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid rgba(61,204,142,.45);background:var(--muted);color:#3dcc8e;font-weight:700;font-size:13px;cursor:pointer;}
   .lvlchip:active{background:var(--muted);}
 
-  .controls{display:flex;align-items:center;gap:16px;padding:12px 16px 4px;}
+  .switches{display:flex;justify-content:center;gap:12px;padding:12px 16px 6px;} .switches .toggle{gap:7px;}
   .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;} .toggle .lab{font-size:13px;font-weight:600;color:var(--fg-muted);}
   .sw{width:42px;height:24px;border-radius:999px;background:var(--muted);border:1px solid var(--border);position:relative;transition:.18s;}
   .sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--fg-subtle);transition:.18s;}
@@ -129,6 +129,7 @@
   @media (prefers-reduced-motion:reduce){ .logo.win{animation:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 3px rgba(34,197,94,1),0 0 12px 4px rgba(34,197,94,.75);} }
   .tname{font-size:12px;font-weight:600;color:var(--fg);text-align:center;line-height:1.15;} .tname span{display:block;color:var(--fg-subtle);font-size:10px;font-weight:500;}
   .tname .ball{color:var(--warning);font-weight:700;}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;} .spico{font-size:20px;line-height:1;}
   .vs{font-size:11px;font-weight:700;color:var(--fg-subtle);flex:0 0 auto;}
   .scorebox{display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 auto;min-width:84px;}
   .scorebox .sc{font-size:23px;font-weight:800;letter-spacing:.01em;white-space:nowrap;}
@@ -151,6 +152,7 @@
   .evt .et{font-size:15px;font-weight:700;line-height:1.25;color:var(--fg);} .evt .es{font-size:12px;color:var(--fg-subtle);margin-top:2px;}
   .lgname{font-size:11px;font-weight:600;color:var(--fg-subtle);margin-left:8px;}
   .sportbanner{display:flex;align-items:center;gap:8px;margin:18px 0 10px;padding:8px 12px;font-size:13px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--fg);background:var(--muted);border-left:3px solid var(--primary);border-radius:9px;}
+  .sportbanner .sblg{margin-left:auto;color:var(--fg-muted);}
   .sportbanner:first-child{margin-top:4px;}
   .foot{text-align:center;color:var(--fg-subtle);font-size:11px;padding:20px 16px 6px;}
 
@@ -219,7 +221,7 @@
       <div class="lvlchip" id="levelchip">Pro <span style="opacity:.75;font-size:11px">▾</span></div>
     </div>
     <div style="padding:12px 16px 0;"><div class="seg" id="statusseg"><button data-s="upcoming" class="on">Upcoming</button><button data-s="live">Live<span class="tabdot" id="liveDot"></span></button><button data-s="final">Final</button></div></div>
-    <div class="controls">
+    <div class="switches">
       <div class="toggle" id="freeToggle"><div class="sw"></div><div class="lab">Free only</div></div>
       <div class="toggle" id="teamsToggle"><div class="sw"></div><div class="lab">My teams</div></div>
       <div class="toggle" id="allToggle"><div class="sw"></div><div class="lab">All games</div></div>
@@ -261,6 +263,9 @@
       <div class="field"><label>Default level</label>
         <div class="hint">Which competition level the app opens on.</div>
         <div class="seg" id="levelDefault"><button data-v="collegiate">Collegiate</button><button data-v="pro">Professional</button></div></div>
+      <div class="field"><label>Men’s and women’s sports</label>
+        <div class="hint">Which sports to show. Racing and UFC are open to both, so they always appear.</div>
+        <div class="seg" id="genderSeg"><button data-g="men">Men’s</button><button data-g="women">Women’s</button><button data-g="both">Both</button></div></div>
       <div class="field"><label>Default view</label>
         <div class="hint">Which tab the app opens on — Upcoming, Live, or Final.</div>
         <div class="seg" id="statusDefault"><button data-s="upcoming">Upcoming</button><button data-s="live">Live</button><button data-s="final">Final</button></div></div>
@@ -370,6 +375,20 @@
     'soccer-bundesliga':'Bundesliga','soccer-ligue1':'Ligue 1','soccer-mls':'MLS','soccer-nwsl':'NWSL','soccer-ligamx':'Liga MX',pga:'PGA Tour',lpga:'LPGA',atp:'ATP',wta:'WTA',
     f1:'Formula 1',nascar:'NASCAR',indycar:'IndyCar',ufl:'UFL',cfl:'CFL',pll:'PLL',nll:'NLL',
     'college-hockey':'Men’s','womens-college-hockey':'Women’s','mens-college-soccer':'Men’s','womens-college-soccer':'Women’s','womens-college-volleyball':'Women’s','mens-college-volleyball':'Men’s','mens-college-lacrosse':'Men’s','womens-college-lacrosse':'Women’s','mens-college-water-polo':'Men’s','womens-college-water-polo':'Women’s'};
+  // Plain names for the league abbreviations, shown on the dividers so people learn that NCAAF is football.
+  const PLAIN_NAME={NFL:'Football',NCAAF:'Football','UFL / CFL':'Football',NBA:'Basketball',WNBA:'Women’s Basketball',NCAAM:'Men’s Basketball',NCAAW:'Women’s Basketball',
+    MLB:'Baseball',NCAA:'Baseball',NHL:'Hockey',NCAAH:'Hockey',UFC:'Mixed Martial Arts'};
+  // The buttons use the plain names too, except where that would repeat (a second "Football") or say less (UFC).
+  const chipName=s=>s.sp==='football-alt'||s.sp==='mma' ? s.lbl : PLAIN_NAME[s.lbl]||s.lbl;
+  // Women's leagues. Open ones (UFC, racing) field both and always show; everything else is men's.
+  const WOMENS=new Set(['wnba','soccer-nwsl','lpga','wta','womens-college-basketball','college-softball','womens-college-hockey','womens-college-soccer',
+    'womens-college-volleyball','womens-college-lacrosse','college-field-hockey','womens-college-water-polo']);
+  const OPEN=new Set(['ufc','f1','nascar','indycar']);
+  let genderPref=(()=>{ try{ const v=localStorage.getItem('gdr_gender'); return v==='men'||v==='women'?v:'both'; }catch(e){ return 'both'; } })();
+  // The sports to show at a level, keeping only the leagues that match the men's / women's setting.
+  function sportsFor(level){ const L=SPORTS[level]||SPORTS.pro; if(genderPref==='both') return L;
+    const ok=l=>OPEN.has(l)||WOMENS.has(l)===(genderPref==='women');
+    return L.map(s=>({...s,lgs:s.lgs.filter(ok),none:!s.lgs.length})).filter(s=>s.none||s.lgs.length); }
   const isEvent=g=>g.kind==='event';   // tournament, race or fight card: a title instead of two teams
   function favForGame(g){ return g.fav || myTeams.includes(g.a.ab) || myTeams.includes(g.b.ab); }
   let currentArea=AREAS.find(a=>a.name===_ls('gdr_area',null))||AREAS[0];
@@ -399,15 +418,16 @@
   }
   async function loadChannels(){
     if(!/^https?:$/.test(location.protocol) || !myZip) return;
+    const zip = myZip;   // ignore replies for this ZIP if you've moved on by the time they arrive
     try{
-      const r = await fetch('/api/channels?zip='+encodeURIComponent(myZip));
+      const r = await fetch('/api/channels?zip='+encodeURIComponent(zip));
       const d = await r.json(); if(!d.ok || !d.providers) return;
       const want = [...new Set([...myProviders, ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
       for(const p of want){
         if(channelData[p]) continue;
         const lu = matchLineup(p, d.providers); if(!lu) continue;
-        const cr = await fetch('/api/channels?zip='+encodeURIComponent(myZip)+'&lineup='+encodeURIComponent(lu.lineupID));
-        const cd = await cr.json(); if(cd.ok && cd.channels) channelData[p]=cd.channels;
+        const cr = await fetch('/api/channels?zip='+encodeURIComponent(zip)+'&lineup='+encodeURIComponent(lu.lineupID));
+        const cd = await cr.json(); if(zip!==myZip) return; if(cd.ok && cd.channels) channelData[p]=cd.channels;
       }
       if(document.getElementById('detail').classList.contains('open')){ const i=+document.getElementById('detail').dataset.i; if(!isNaN(i)) openDetail(i); }
     }catch(e){}
@@ -422,14 +442,15 @@
         const city=d.city||d.locality||d.principalSubdivision;
         const st=(d.principalSubdivisionCode||'').replace(/^US-/,'');
         const name=city?(st?city+', '+st:city):null;
-        if(d.postcode){ myZip=String(d.postcode).trim(); try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
+        if(d.postcode){ const zip=String(d.postcode).trim(); if(zip!==myZip) channelData={};   // new ZIP: the old place's channel numbers no longer apply
+          myZip=zip; try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
         if(!name) return;
         const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
         det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
         if(wasOn){ currentArea=det; saveSettings(); }
         buildAreas(); render();
       }catch(e){}
-    }, ()=>{}, {timeout:8000, maximumAge:600000});
+    }, ()=>{}, {timeout:8000, maximumAge:60000});
   }
   function saveSettings(){ try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
 
@@ -463,6 +484,7 @@
         : final
         ? `<div class="scorebox"><div class="sc">${g.score.a}<i>–</i>${g.score.b}</div><div class="fin">Final</div></div>`
         : `<div class="vs">vs</div>`;
+      const icon=g._emoji||(demoMode?'🏒':'');   // the sport, so a long list is easy to follow (demo games are NHL)
       const chips=g.watch.map(w=>{
         const t=tagFor(w);let num="";
         if(BROADCAST.includes(w.s)){const h=inlineHint(w.s);if(h)num=`<span class="num">${h}</span>`;}
@@ -474,19 +496,19 @@
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">${isEvent(g)?`<div class="evt"><span class="ee">${g._emoji||'🏆'}</span><div><div class="et">${g.title}</div><div class="es">${g.sub||''}</div></div></div></div>`:`
           <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.name}<span>${sub(g.a)}</span></div></div>
-          ${center}
+          <div class="mid">${icon?`<span class="spico">${icon}</span>`:''}${center}</div>
           <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.name}<span>${sub(g.b)}</span></div></div></div>`}
         <div class="watch"><div class="wlabel"><span>Where to watch</span><span class="chev">All channels ›</span></div><div class="chips">${chips||'<span class="lgname" style="margin:0">No TV listed yet</span>'}</div>${black}</div></div>`;
     };
     let ord=games.map((g,i)=>i);
     if(allMode && !demoMode){
-      const SP=(SPORTS[curLevel]||[]).map(s=>s.sp);
+      const SP=sportsFor(curLevel).map(s=>s.sp);
       ord.sort((x,y)=>{ const a=games[x],b=games[y]; const sa=SP.indexOf(a._sport),sb=SP.indexOf(b._sport);
         if(sa!==sb) return (sa<0?99:sa)-(sb<0?99:sb);
         return String(a.startISO||'').localeCompare(String(b.startISO||'')); });
       let cur=null; const parts=[];
       ord.forEach(i=>{ const g=games[i]; const sp=g._sport||'';
-        if(sp!==cur){ cur=sp; parts.push(`<div class="sportbanner" data-sportgrp="${sp}">${g._emoji||'🏆'} ${g._sportLbl||'Other'}</div>`); }
+        if(sp!==cur){ cur=sp; parts.push(`<div class="sportbanner" data-sportgrp="${sp}">${g._emoji||'🏆'} <span>${PLAIN_NAME[g._sportLbl]||g._sportLbl||'Other'}</span>${PLAIN_NAME[g._sportLbl]?`<span class="sblg">${g._sportLbl}</span>`:''}</div>`); }
         parts.push(rowHTML(g,i)); });
       list.innerHTML=parts.join("");
     } else {
@@ -677,14 +699,14 @@
   // (older versions could save 'scholastic', which is now a coming-soon item in Settings)
   let curLevel=(()=>{ try{ const v=localStorage.getItem('gdr_level'); return LVLN[v]?v:'pro'; }catch(e){ return 'pro'; } })();
   let curSport='hockey';
-  // The chip for a sport at this level; falls back to the men's version, then the first sport.
-  function sportInfo(sport,level){ const L=SPORTS[level]||SPORTS.pro;
-    return L.find(s=>s.sp===sport) || L.find(s=>s.sp===sport.split('-')[0]) || L[0]; }
+  // The chip for a sport at this level; falls back to its men's or women's version, then the first sport.
+  function sportInfo(sport,level){ const L=sportsFor(level), base=sport.split('-')[0];
+    return L.find(s=>s.sp===sport) || L.find(s=>s.sp===base) || L.find(s=>s.sp===base+'-w') || L[0]; }
   function buildChips(){
     const bar=document.getElementById('sports'); bar.querySelectorAll('.sport').forEach(x=>x.remove());
-    SPORTS[curLevel].forEach(s=>{ const el=document.createElement('div');
+    sportsFor(curLevel).forEach(s=>{ const el=document.createElement('div');
       el.className='sport'+(s.sp===curSport?' on':''); el.dataset.sport=s.sp;
-      el.innerHTML=`<span class="e">${s.e}</span><span class="lbl">${s.lbl}</span>`;
+      el.innerHTML=`<span class="e">${s.e}</span><span class="lbl">${chipName(s)}</span>`;
       el.onclick=()=>{ bar.querySelectorAll('.sport').forEach(x=>x.classList.remove('on')); el.classList.add('on'); curSport=s.sp; applySportLevel(); };
       bar.appendChild(el); });
   }
@@ -705,6 +727,10 @@
     curSport=sportInfo(curSport,curLevel).sp; buildChips();
     applySportLevel();
   }
+  const genderBtns=document.querySelectorAll('#genderSeg button');
+  const markGender=()=>genderBtns.forEach(x=>x.classList.toggle('on',x.dataset.g===genderPref));
+  genderBtns.forEach(b=>b.onclick=()=>{ genderPref=b.dataset.g; try{localStorage.setItem('gdr_gender',genderPref);}catch(e){} markGender(); setLevel(curLevel,false); });
+  markGender();
   if(levelchip){ levelchip.onclick=()=>levelwrap.classList.toggle('hidden'); }
   document.querySelectorAll('#level button').forEach(b=>b.onclick=()=>{ setLevel(b.dataset.v,true); if(levelwrap)levelwrap.classList.add('hidden'); });
   document.querySelectorAll('#levelDefault button').forEach(b=>b.onclick=()=>setLevel(b.dataset.v,true));
@@ -741,7 +767,7 @@
   function tzAbbr(){ try{ return new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value; }catch(e){ return ''; } }
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
-    const view=()=>[allMode,curLevel,curSport,liveDate].join('|'), asked=view();
+    const view=()=>[allMode,curLevel,curSport,genderPref,liveDate].join('|'), asked=view();
     try{
       // Always request the selected day explicitly (not sending a date makes the feed
       // default to the last completed slate, so "Today" could show nothing). Also pull
@@ -751,7 +777,7 @@
       const nd = new Date(+sel.slice(0,4), +sel.slice(4,6)-1, +sel.slice(6,8), 12); nd.setDate(nd.getDate()+1);
       const days=[sel, ymd(nd)];
       // The picked sport's leagues; in All-games mode, every sport for the current level.
-      const picked = allMode ? SPORTS[curLevel] : [sportInfo(curSport,curLevel)];
+      const picked = allMode ? sportsFor(curLevel) : [sportInfo(curSport,curLevel)];
       const byLg = {}; picked.forEach(s=>s.lgs.forEach(l=>{ byLg[l]=s; }));
       const lgs = Object.keys(byLg).join(',');
       if(!lgs) return;
