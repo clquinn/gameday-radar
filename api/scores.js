@@ -3,7 +3,7 @@
 // free public scoreboard feed and normalizes them to the shape the app renders.
 // No API key required. Data is informational; team names/logos belong to the leagues.
 
-const LEAGUE_PATHS = {
+export const LEAGUE_PATHS = {
   // Professional
   nfl: "football/nfl",
   ufl: "football/ufl",

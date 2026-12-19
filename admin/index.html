@@ -28,6 +28,20 @@
   .btn.ghost{width:auto;margin:0;padding:8px 14px;background:var(--muted);color:var(--fg);border:1px solid var(--border);font-size:13px}
   .err{color:#f87171;font-size:14px;margin:10px 0 0;min-height:20px}
   .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .conn{margin-top:34px}
+  .conn h2{font-size:22px;margin:0 0 4px}
+  .conn h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle);margin:22px 0 8px}
+  .list{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .link{display:flex;align-items:center;gap:14px;padding:13px 18px;color:var(--fg);text-decoration:none;border-top:1px solid var(--border)}
+  .link:first-child{border-top:0} .link:hover,.link:focus-visible{background:var(--muted)}
+  .link .tx{flex:1;min-width:0} .link b{display:block;font-size:15px}
+  .link small{display:block;color:var(--fg-muted);font-size:13px}
+  .link .u{color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st{flex:none;font-size:13px;font-weight:700;color:var(--fg-subtle);text-align:right;max-width:42%}
+  .st.up{color:var(--green)} .st.down{color:#f87171}
+  .conn details{margin-top:12px} .conn summary{cursor:pointer;color:var(--primary);font-weight:600;font-size:14px}
+  .lg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .lg a{padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--fg);font-size:13px;text-decoration:none}
   @media (max-width:820px){.tiles{grid-template-columns:1fr}}
 </style>
 </head>
@@ -60,7 +74,7 @@
       <div class="tile">
         <h2>Channel library</h2>
         <div class="big" id="lib">–</div>
-        <p>Areas and lineups already saved. Looking these up again is free, so the monthly lookups only go to new areas (or ones older than 30 days).</p>
+        <p>Areas and lineups already saved. Looking these up again is free, so the monthly lookups only go to new areas (or ones older than 6 months). New lookups stop at 90% of the limit.</p>
         <p id="last"></p>
       </div>
       <div class="tile pending">
@@ -79,6 +93,11 @@
         <p>Comes from the affiliate network (e.g. Impact) once you're approved.</p>
       </div>
     </div>
+    <section class="conn">
+      <h2>Connections</h2>
+      <p class="sub" id="connNote">Checking…</p>
+      <div id="connList"></div>
+    </section>
   </div>
 </main>
 
@@ -106,7 +125,51 @@
     $('tvBar').firstElementChild.style.width = pct + '%';
     $('tvNote').textContent = `${t.left} left · ${t.areaLookups} area + ${t.lineupLookups} lineup lookups · resets ${day(t.resets)}` + (t.keySet ? '' : ' · TV Media key not set');
     $('lib').innerHTML = `${t.libraryAreas} <small>areas</small> · ${t.libraryLineups} <small>lineups</small>`;
+    loadConnections();
     $('last').textContent = t.lastLookup ? 'Last new lookup: ' + fmt(t.lastLookup) : 'No lookups yet.';
+  }
+
+  // ---- Connections: every site and feed behind the app; tap one to open it
+  function setStatus(el, ok, detail) { el.className = 'st ' + (ok ? 'up' : 'down'); el.textContent = (ok ? '● Working' : '● Problem') + (detail ? ' · ' + detail : ''); }
+  function add(parent, tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; parent.appendChild(e); return e; }
+  function openLink(parent, cls, url) { const a = add(parent, 'a', cls); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
+  let connRun = 0;
+  async function loadConnections() {
+    const run = ++connRun, note = $('connNote'), box = $('connList');
+    note.textContent = 'Checking…';
+    const d = await fetch('/api/admin?action=connections', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ ok: false }));
+    if (run !== connRun) return;
+    if (!d.ok) { note.textContent = 'Couldn’t load the list. Try Refresh.'; return; }
+    box.textContent = '';
+    const tests = []; let bad = 0;
+    for (const g of d.groups) {
+      add(box, 'h3', '', g.group);
+      const list = add(box, 'div', 'list');
+      for (const c of g.items) {
+        const a = openLink(list, 'link', c.url), tx = add(a, 'span', 'tx');
+        add(tx, 'b', '', c.name); if (c.what) add(tx, 'small', '', c.what);
+        add(tx, 'small', 'u', c.url.startsWith('/') ? location.host + c.url : c.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''));
+        const st = add(a, 'span', 'st', c.note || (c.here ? 'Checking…' : 'Open ›'));
+        if (c.status) { setStatus(st, c.status.ok, c.status.detail); if (!c.status.ok) bad++; }
+        if (c.here) tests.push((async () => {
+          const t0 = performance.now();
+          try {
+            const r = await fetch(c.url, { cache: 'no-store' });
+            const body = c.url.startsWith('/api/') ? await r.json() : null;
+            const ok = r.ok && (!body || body.ok !== false);
+            setStatus(st, ok, ok ? Math.round(performance.now() - t0) + ' ms' : (body && body.error) || 'error ' + r.status);
+            if (!ok) bad++;
+          } catch (e) { setStatus(st, false, "can't connect"); bad++; }
+        })());
+      }
+      if (g.group === 'Data feeds') {
+        const det = add(box, 'details'); add(det, 'summary', '', `All ${d.leagues.length} ESPN feeds, one per league`);
+        const lg = add(det, 'div', 'lg'); for (const l of d.leagues) openLink(lg, '', l.url).textContent = l.id.replace(/-/g, ' ');
+      }
+    }
+    await Promise.all(tests);
+    if (run !== connRun) return;
+    note.textContent = (bad ? `${bad} ${bad === 1 ? 'connection has' : 'connections have'} a problem.` : 'Everything that can be tested is working.') + ' Click any one to open it. Checked ' + fmt(d.checkedAt) + '.';
   }
 
   $('login').onsubmit = async (e) => {
