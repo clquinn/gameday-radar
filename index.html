@@ -251,7 +251,7 @@
       <div class="field"><label>Appearance</label>
         <div class="hint">Switch between light and dark.</div>
         <div class="seg" id="themeSeg"><button data-t="light">☀︎ Light</button><button data-t="dark">🌙 Dark</button></div></div>
-      <div class="field"><label>Demo mode <span class="badge port">Sample live scores</span></label>
+      <div class="field hidden" id="demoField"><label>Demo mode <span class="badge port">Sample live scores</span></label>
         <div class="hint">Shows a few games as live with ticking scores even when nothing's really on — great for showing the app off. Turn off to see only real games.</div>
         <div class="toggle" id="demoToggle"><div class="sw"></div><div class="lab">Demo live scores</div></div></div>
       <div class="field"><label>Cable &amp; satellite <span class="badge area">Changes by area</span></label>
@@ -818,7 +818,10 @@
       if(sc)sc.innerHTML=g.score.a+'<i>–</i>'+g.score.b;
     });
   }
-  let demoMode = (()=>{ try{ const v=localStorage.getItem('gdr_demo'); return v===null ? false : v==='1'; }catch(e){ return false; } })();
+  // Demo mode is only for the owner: signing in at /admin sets gdr_owner in this browser, signing out clears it.
+  const isOwner = (()=>{ try{ return localStorage.getItem('gdr_owner')==='1'; }catch(e){ return false; } })();
+  document.getElementById('demoField').classList.toggle('hidden', !isOwner);
+  let demoMode = isOwner && (()=>{ try{ return localStorage.getItem('gdr_demo')==='1'; }catch(e){ return false; } })();
   DEMO_GAMES.forEach(g=>{ if(g.status==='live'&&g._sec!=null){ g.demo=true; g.seed={a:g.score.a,b:g.score.b,per:g._per,sec:g._sec}; } });
   function applyDemo(){
     if(demoMode){
