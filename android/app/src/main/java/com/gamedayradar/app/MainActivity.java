@@ -123,7 +123,9 @@ public class MainActivity extends ComponentActivity {
         s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " GameDayRadarAndroid/" + BuildConfig.VERSION_NAME);
+        s.setUserAgentString(s.getUserAgentString() + " GameDayRadarAndroid/" + BuildConfig.VERSION_NAME
+                // Emulator tests never use up a TV listings lookup.
+                + (BuildConfig.DEBUG && getIntent().getBooleanExtra("ci", false) ? " GameDayRadarCI" : ""));
 
         web.setWebViewClient(new WebViewClient() {
             @Override

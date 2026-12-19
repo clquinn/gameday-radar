@@ -15,7 +15,7 @@ python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pi
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity
+adb shell am start -W -n $PKG/.MainActivity --ez ci true
 for i in $(seq 40); do
   adb logcat -d -s GameDayRadar:V > shots/log.txt
   grep -q "page finished" shots/log.txt && grep -q "banner loaded" shots/log.txt && break; sleep 3
@@ -32,7 +32,7 @@ adb exec-out screencap -p > shots/3-back.png
 adb shell dumpsys activity activities | grep -E "topResumedActivity" | tee shots/top.txt || true
 # No internet: the Try again screen.
 adb shell am force-stop $PKG; adb shell cmd connectivity airplane-mode enable; sleep 4
-adb shell am start -W -n $PKG/.MainActivity; sleep 10
+adb shell am start -W -n $PKG/.MainActivity --ez ci true; sleep 10
 adb exec-out screencap -p > shots/4-offline.png
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 > shots/crash.txt || true
 # Small copies in the log, so the screens can be checked without downloading anything.
