@@ -362,6 +362,18 @@
     'FloSports':{watch:'https://www.flosports.tv/'},
     'YouTube':{watch:'https://www.youtube.com/'},
   };
+  // Which networks each live TV service carries (checked Dec 2026). 'some' = only in some cities.
+  const NATIONAL=['ABC','CBS','FOX','NBC','ESPN','ESPN2','ESPNU','FS1','FS2','CBSSN','NFLNET','TNT','TBS','TRUTV','USANET'];
+  const all=(list,v=true)=>Object.fromEntries(list.map(n=>[n,v]));
+  const CARRIES={
+    'Fubo':all(['ABC','CBS','FOX','NBC','ESPN','ESPN2','ESPNU','FS1','FS2','CBSSN','NFLNET']),
+    'Sling TV':{...all(['ESPN','ESPN2','FS1','NFLNET','TNT','TBS','TRUTV','USANET']),...all(['ABC','FOX','NBC'],'some')},
+    'YouTube TV':all(NATIONAL), 'DirecTV Stream':all(NATIONAL),
+  };
+  const netKey=n=>String(n).toUpperCase().replace(/ NETWORK$/,' NET').replace(/[^A-Z0-9]/g,'');
+  const carries=(service,net)=>(CARRIES[service]||{})[netKey(net)]||false;
+  // Best answer across a game's channels: true, 'some' (some cities) or false.
+  const carriesGame=(service,g)=>{ const r=g.watch.filter(w=>!w.stream).map(w=>carries(service,w.s)); return r.includes(true)||(r.includes('some')?'some':false); };
   // A Watch or Get button, or nothing when there's no link for that service (so no button does nothing).
   function watchBtn(name, have){
     const s=SERVICES[String(name).replace(/ \(.*\)$/,'')]; if(!s) return '';
@@ -548,10 +560,9 @@
   function myAreaProviders(){ const here=currentArea.detected?localNames():null; return myProviders.filter(p=>ptype(p)==="area" && (!here||here.includes(p))); }
   function inlineHint(net){
     for(const p of myAreaProviders()){ const c=findChannel(channelData[p], net); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; }
-    if(!PROV_CH[net]) return "";
-    const ab=demoMode && currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
+    const ab=demoMode && PROV_CH[net] && currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
     if(ab) return `Ch ${PROV_CH[net][ab]} · ${ab.split(' ')[0]}`;
-    const port=myPortable().find(p=>PROV_CH[net][p]==="inc");
+    const port=myPortable().find(p=>carries(p,net)===true);
     if(port) return `on ${port}`;
     return "";
   }
@@ -632,7 +643,7 @@
     </div></div>`;
 
     // portable services the user owns that carry this game
-    const myPortHere=myPortable().filter(p=>bcast.some(w=>PROV_CH[w.s][p]==="inc"));
+    const myPortHere=myPortable().filter(p=>carriesGame(p,g)===true);
     if(myPortHere.length){
       html+=`<div class="portnote">📱<div><b>${myPortHere.join(", ")}</b> carries this game — and it's the <b>same channel everywhere you go</b>, so this one doesn't change when you travel.</div></div>`;
       html+=`<div class="sect"><h3>📱 Your streaming TV — travels with you</h3>`+myPortHere.map(p=>`<div class="streamrow mine"><div class="s">${p} <span class="tag incl">Yours · free</span></div>${watchBtn(p,true)}</div>`).join('')+`</div>`;
@@ -670,6 +681,14 @@
     sl.forEach(w=>{const owned=myStreaming.includes(w.s.replace(/ \(.*\)$/,''));
       html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${owned?'incl':'sub'}">${owned?'Yours':'Subscription'}</span></div>${watchBtn(w.s,owned)}</div>`;});
     html+=`</div>`;
+    // Live TV services they don't have that carry this game
+    const offers=PROVIDERS.filter(p=>p.type==="portable" && !myProviders.includes(p.name)).map(p=>({n:p.name,c:carriesGame(p.name,g)}))
+      .filter(o=>o.c).sort((x,y)=>(y.c===true)-(x.c===true) || ['Fubo','Sling TV'].includes(y.n)-['Fubo','Sling TV'].includes(x.n));
+    if(offers.length && g.status!=='final'){
+      html+=`<div class="sect"><h3>${myPortHere.length?'Other ways to get this game':'Don’t have it? Get this game with'}</h3>`
+        +offers.map(o=>`<div class="streamrow"><div class="s">${o.n}<small style="display:block;margin-top:2px;color:var(--fg-subtle);font-weight:400">${o.c==='some'?'Carries this channel in some cities':'Live TV subscription'}</small></div>${watchBtn(o.n,false)}</div>`).join('')
+        +`<div class="hint" style="font-size:12px;color:var(--fg-subtle);margin-top:8px">Local channels depend on your area and plan. We may earn a commission if you sign up.</div></div>`;
+    }
     document.getElementById('detailBody').innerHTML=html;
     document.querySelectorAll('#detailBody [data-team]').forEach(el=>el.onclick=()=>{
       const t=el.dataset.team;
