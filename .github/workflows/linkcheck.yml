@@ -6,7 +6,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - run: |
+      - shell: bash
+        run: |
+          set +e
           UA="Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36"
           for u in https://tv.youtube.com/ https://tv.youtube.com/welcome/ https://www.youtube.com/ https://www.espn.com/watch/ https://plus.espn.com/ https://www.peacocktv.com/ https://www.peacocktv.com/watch/home https://www.paramountplus.com/ https://www.primevideo.com/ https://www.nfl.com/plus/ https://tv.apple.com/ https://www.disneyplus.com/ https://www.nba.com/watch/league-pass-stream https://www.mlb.com/tv https://www.mlb.com/live-stream-games https://www.bigtenplus.com/ https://www.fubo.tv/ https://www.fubo.tv/signin https://watch.sling.com/ https://www.sling.com/ https://stream.directv.com/ https://www.directv.com/stream/ https://www.netflix.com/ https://www.flosports.tv/ https://themw.com/ https://plus.nwslsoccer.com/ https://www.hbomax.com/; do
             r=$(curl -sL -m 20 -A "$UA" -o /dev/null -w '%{http_code} %{url_effective}' "$u"); h=$(echo "$u" | cut -d/ -f3)
