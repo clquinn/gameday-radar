@@ -272,6 +272,9 @@
         <div class="seg" id="statusDefault"><button data-s="upcoming">Upcoming</button><button data-s="live">Live</button><button data-s="final">Final</button></div></div>
       <div class="field"><label>More levels</label>
         <button class="soonrow" id="scholasticBtn"><span class="sico">🏫</span><span class="stx"><b>Scholastic</b><small>High school sports</small></span><span class="badge port">Coming soon</span></button></div>
+      <div class="field hidden" id="adPrivacy"><label>Ad privacy</label>
+        <div class="hint">Review or change your ad consent choices.</div>
+        <a class="soonrow" href="gamedayradar://ad-privacy" style="color:inherit;text-decoration:none"><span class="sico">🔒</span><span class="stx"><b>Ad privacy choices</b></span></a></div>
       <button class="savebtn" data-close>Save settings</button>
     </div>
   </div>
@@ -851,6 +854,13 @@
   applyDemo();
   buildOpts();buildAreas();render();detectLocation();loadChannels();
   setInterval(detectLocation, 15*60*1000);   // re-check location every 15 min so it follows you as you travel
+  // Hooks for the Android app. Back button: close whatever is open; true = something was closed.
+  window.gdrBack=()=>{ const dlg=document.querySelector('dialog[open]'); if(dlg){ dlg.close(); return true; }
+    const show=document.querySelector('.logoshow.show'); if(show){ show.classList.remove('show'); return true; }
+    const open=[...document.querySelectorAll('.panel.open')].pop(), x=open&&open.querySelector('[data-close]');
+    if(x){ x.click(); return true; } return false; };
+  // Shows the Ad privacy row in Settings only where the law requires it.
+  window.gdrAdPrivacy=need=>document.getElementById('adPrivacy').classList.toggle('hidden',!need);
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') detectLocation(); });
 
   // Light / dark theme

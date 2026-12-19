@@ -1,0 +1,54 @@
+plugins { id "com.android.application" }
+
+// The upload key is never stored in this public repo. Release builds are signed only
+// when these are set (for example from GitHub secrets).
+def keyFile = System.getenv("GDR_KEYSTORE")
+
+android {
+    namespace "com.gamedayradar.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.gamedayradar.app"   // permanent once uploaded to Google Play
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        buildConfigField "String", "SITE", '"https://gameday-radar.vercel.app/"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (keyFile) {
+            upload {
+                storeFile file(keyFile)
+                storePassword System.getenv("GDR_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("GDR_KEY_ALIAS")
+                keyPassword System.getenv("GDR_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // Google's public test banner. Never use the real unit while testing.
+            buildConfigField "String", "BANNER_ID", '"ca-app-pub-3940256099942544/9214589741"'
+        }
+        release {
+            buildConfigField "String", "BANNER_ID", '"ca-app-pub-6550092489733159/3459278449"'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (keyFile) signingConfig signingConfigs.upload
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.activity:activity:1.10.1"
+    implementation "androidx.fragment:fragment:1.8.6"   // the ads library pulls in an outdated one
+    implementation "com.google.android.gms:play-services-ads:25.4.0"
+    implementation "com.google.android.ump:user-messaging-platform:4.0.0"
+}
