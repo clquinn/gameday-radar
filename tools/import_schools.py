@@ -40,7 +40,9 @@ def school(s):
     return s + " School" if re.search(r"\bHigh$", s) else s
 
 out, dropped = {}, {"no location": 0, "duplicate": 0}
-def add(st, row):
+def add(st, row, older=False):
+    # An older survey may list a school under a former name or number: same spot, same ZIP = same school.
+    if older and any(r[3] == row[3] and abs(r[5] - row[5]) < .002 and abs(r[6] - row[6]) < .002 for r in out.get(st, {}).values()): dropped["duplicate"] += 1; return
     if not (17 < row[5] < 72 and -180 < row[6] < -65): dropped["no location"] += 1; return
     key = (re.sub(r"[^a-z]", "", row[1].lower()), row[3])
     group = out.setdefault(st, {})
@@ -71,8 +73,14 @@ for year, url in PSS:
         n = sum(num(a[g]) for g in ("P270", "P280", "P290", "P300")); st = a.get("PL_STABB", "").strip() or a["PSTABB"]
         if st in STATES and num(a["P300"]) > 0 and n >= MIN:
             added += 1
-            add(st, [a["PPIN"], school(a["PINST"]), title(a.get("PL_CIT", "").strip() or a["PCITY"]), (a.get("PL_ZIP", "").strip() or a["PZIP"])[:5].zfill(5), title(a["PCNTNM"]), round(float(a["LATITUDE" + yy] or 0), 4), round(float(a["LONGITUDE" + yy] or 0), 4), n, "private"])
+            add(st, [a["PPIN"], school(a["PINST"]), title(a.get("PL_CIT", "").strip() or a["PCITY"]), (a.get("PL_ZIP", "").strip() or a["PZIP"])[:5].zfill(5), title(a["PCNTNM"]), round(float(a["LATITUDE" + yy] or 0), 4), round(float(a["LONGITUDE" + yy] or 0), 4), n, "private"], older=year != PSS[0][0])
     print("private survey", year, "rows", len(rows), "high schools added", added)
+
+# Schools that never answered the surveys, added by hand from their public addresses. 0 = enrollment unknown.
+for st, row in [
+    ("CA", ["X-mater-dei-santa-ana", "Mater Dei High School", "Santa Ana", "92707", "Orange", 33.7267, -117.8831, 0, "private"]),
+    ("CA", ["X-santa-margarita-catholic", "Santa Margarita Catholic High School", "Rancho Santa Margarita", "92688", "Orange", 33.6428, -117.5822, 0, "private"]),
+]: add(st, row)
 
 os.makedirs("data/schools", exist_ok=True); index = {}
 for st in sorted(out):
