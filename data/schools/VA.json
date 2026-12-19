@@ -1,6 +1,6 @@
 [
 ["510390001736","Abingdon High School","Abingdon","24210","Washington",36.7208,-81.9537,860,"public"],
-["01433168","Accotink Academy","Springfield","22152","Fairfax",38.7838,-77.239,41,"private"],
+["A0101711","Accotink Academy","Springfield","22152","Fairfax",38.7838,-77.239,30,"private"],
 ["510264002344","Achievable Dream Middle/High School","Newport News","23605","Newport News city",37.0035,-76.4267,239,"public"],
 ["A0109642","Ad Fontes Academy","Centreville","20120","Fairfax",38.8296,-77.4828,48,"private"],
 ["510009000015","Albemarle High School","Charlottesville","22901","Albemarle",38.0762,-78.5012,1909,"public"],
@@ -183,7 +183,6 @@
 ["A0702354","Grace Preparatory School","Stafford","22554","Stafford",38.4263,-77.406,24,"private"],
 ["A1503945","Grafton","Midlothian","23112","Chesterfield",37.4355,-77.5917,50,"private"],
 ["510415001443","Grafton High School","Yorktown","23692","York",37.1633,-76.4693,1180,"public"],
-["A1703662","Grafton Integrated Health Network - Winchester","Winchester","22601","Winchester",39.1696,-78.1745,51,"private"],
 ["01433281","Grafton-Ruth Birch Campus","Winchester","22601","Winchester",39.1696,-78.1745,50,"private"],
 ["510381001653","Graham High School","Bluefield","24605","Tazewell",37.2377,-81.271,511,"public"],
 ["510267001098","Granby High School","Norfolk","23505","Norfolk city",36.9072,-76.2772,1863,"public"],
@@ -476,7 +475,6 @@
 ["A0303252","Tidewater Academy","Wakefield","23888","Sussex",36.9721,-76.9867,54,"private"],
 ["01433259","Timber Ridge School","Cross Junction","22625","Frederick",39.3751,-78.3087,34,"private"],
 ["A2193221","Timberlake Christian School","Forest","24551","Campbell",37.3395,-79.2598,103,"private"],
-["01433496","Timberlake Christian Schools","Forest","24551","Campbell",37.3391,-79.26,101,"private"],
 ["K9306124","Trinity Christian School of Fairfax","Fairfax","22030","Fairfax",38.8331,-77.3327,288,"private"],
 ["01434354","Trinity Episcopal School","Richmond","23235","Richmond",37.5492,-77.5942,491,"private"],
 ["A0110062","Trinity School at Meadow View","Falls Church","22042","Fairfax",38.8748,-77.2055,144,"private"],

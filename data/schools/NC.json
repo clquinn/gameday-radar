@@ -160,7 +160,6 @@
 ["370053000378","Concord High School","Concord","28025","Cabarrus",35.4334,-80.5824,991,"public"],
 ["A2102841","Consolidated High School of Jewish Studies","Charlotte","28226","Mecklenburg",35.1473,-80.7862,73,"private"],
 ["370237003225","Corinth Holders High School","Wendell","27591","Johnston",35.7256,-78.3391,2140,"public"],
-["A9903328","Cornerston Christian School","Roanoke Rapids","27870","Halifax",36.4669,-77.6953,21,"private"],
 ["370032803255","Cornerstone Charter Academy-CFA","Greensboro","27409","Guilford",36.1116,-79.961,400,"public"],
 ["01914341","Cornerstone Christian Academy","Fayetteville","28303","Cumberland",35.0821,-78.9272,28,"private"],
 ["A9702611","Cornerstone Christian Academy","Statesville","28625","Iredell",35.7821,-80.8565,57,"private"],
@@ -619,7 +618,7 @@
 ["370408002793","Rutherford Early College High School","Spindale","28160","Rutherford",35.3347,-81.9137,192,"public"],
 ["370393002244","Saint Pauls High School","Saint Pauls","28384","Robeson",34.8147,-78.9768,1053,"public"],
 ["370069000290","Saint Stephens High School","Hickory","28601","Catawba",35.7723,-81.2691,1176,"public"],
-["01629707","Salem Academy","Winston Salem","27101","Forsyth",36.0882,-80.2384,92,"private"],
+["A2102916","Salem Academy","Winston Salem","27101","Forsyth",36.0873,-80.2394,76,"private"],
 ["370405002253","Salisbury High School","Salisbury","28144","Rowan",35.6644,-80.4847,903,"public"],
 ["370414003086","Sampson Early College High School","Clinton","28329","Sampson",34.9904,-78.3609,221,"public"],
 ["370472001892","Sanderson High School","Raleigh","27609","Wake",35.8611,-78.6473,1610,"public"],
@@ -834,7 +833,6 @@
 ["370005302372","Woods Charter","Chapel Hill","27516","Chatham",35.8151,-79.1098,181,"public"],
 ["A9104129","Word of Faith Christian School","Spindale","28160","Rutherford",35.3407,-81.9224,27,"private"],
 ["A9503191","Word of God Christian Academy","Raleigh","27610","Wake",35.7468,-78.5976,70,"private"],
-["BB182078","Word of God Fellowship","Raleigh","27610","Wake",35.7468,-78.5976,34,"private"],
 ["370504002912","Yadkin Early College","Yadkinville","27055","Yadkin",36.148,-80.6737,181,"public"],
 ["370114003257","Yadkin Valley Regional Career Academy","Lexington","27292","Davidson",35.8171,-80.1887,150,"public"]
 ]
