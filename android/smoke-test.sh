@@ -11,6 +11,7 @@ emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 sleep 20
 PKG=com.gamedayradar.app
+python3 -c "import PIL" 2>/dev/null || pip install -q --break-system-packages pillow
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION
 adb logcat -c
@@ -34,6 +35,15 @@ adb shell am force-stop $PKG; adb shell cmd connectivity airplane-mode enable; s
 adb shell am start -W -n $PKG/.MainActivity; sleep 10
 adb exec-out screencap -p > shots/4-offline.png
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 > shots/crash.txt || true
+# Small copies in the log, so the screens can be checked without downloading anything.
+for f in shots/*.png; do
+  echo "IMG $(basename "$f") $(python3 - "$f" <<'PY'
+import sys,io,base64
+from PIL import Image
+im=Image.open(sys.argv[1]).convert("RGB"); im.thumbnail((420,950)); b=io.BytesIO(); im.save(b,"JPEG",quality=70); print(base64.b64encode(b.getvalue()).decode())
+PY
+)"
+done
 cat shots/log.txt
 echo "--- crashes:"; cat shots/crash.txt
 grep -q "page finished, failed=false" shots/log.txt
