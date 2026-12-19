@@ -88,6 +88,7 @@
   .wrap{padding:14px 16px 0;}
   .seg{display:flex;background:var(--muted);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;}
   .seg button{flex:1;border:0;background:transparent;color:var(--fg-muted);font:inherit;font-weight:600;font-size:13px;padding:8px 4px;border-radius:9px;cursor:pointer;} .seg button.on{background:var(--primary);color:var(--primary-fg);}
+  .pick{width:100%;appearance:none;-webkit-appearance:none;background:var(--muted) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/></svg>") no-repeat right 12px center;border:1px solid var(--border);border-radius:12px;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:11px 36px 11px 12px;}
   .sports{display:flex;gap:8px;overflow-x:auto;margin:9px 0 0 16px;padding:5px 16px 2px 0;scrollbar-width:none;} .sports::-webkit-scrollbar{display:none}
   .sport{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--fg-muted);font-weight:600;font-size:13px;cursor:pointer;} .sport .e{font-size:16px;} .sport.on{background:var(--fg);color:var(--bg);border-color:var(--fg);}
   .lvlchip{position:sticky;left:0;z-index:2;box-shadow:0 0 0 8px var(--bg);flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;border:1px solid rgba(61,204,142,.45);background:var(--muted);color:#3dcc8e;font-weight:700;font-size:13px;cursor:pointer;}
@@ -182,7 +183,7 @@
   .addrow{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--primary);font-weight:700;font-size:13px;border:1px dashed var(--border);border-radius:12px;padding:13px;cursor:pointer;}
 
   .field{margin-bottom:20px;} .field label{display:block;font-size:12px;font-weight:700;color:var(--fg);margin-bottom:5px;display:flex;align-items:center;gap:7px;}
-  .field .hint{font-size:11px;color:var(--fg-subtle);font-weight:400;margin-bottom:9px;}
+  .tname .rk{font-size:11px;color:var(--fg-subtle);font-weight:700;} .field .hint{font-size:11px;color:var(--fg-subtle);font-weight:400;margin-bottom:9px;}
   .badge{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:5px;}
   .badge.area{color:var(--warning);background:var(--warning-bg);border:1px solid var(--warning);}
   .badge.port{color:var(--primary);background:rgba(110,168,254,.15);border:1px solid var(--primary);}
@@ -263,6 +264,12 @@
       <div class="field"><label>Default level</label>
         <div class="hint">Which competition level the app opens on.</div>
         <div class="seg" id="levelDefault"><button data-v="collegiate">Collegiate</button><button data-v="pro">Professional</button></div></div>
+      <div class="field"><label>Default sport</label>
+        <div class="hint">Which sport the app opens on.</div>
+        <select class="pick" id="sportDefault" aria-label="Default sport"></select></div>
+      <div class="field"><label>College football</label>
+        <div class="hint">Which college football games to show: every FBS game, just the Top 25, one conference, or the smaller FCS schools.</div>
+        <select class="pick" id="cfPick" aria-label="College football games"></select></div>
       <div class="field"><label>Men’s and women’s sports</label>
         <div class="hint">Which sports to show. Racing and UFC are open to both, so they always appear.</div>
         <div class="seg" id="genderSeg"><button data-g="men">Men’s</button><button data-g="women">Women’s</button><button data-g="both">Both</button></div></div>
@@ -527,9 +534,9 @@
         <div class="grow"><div class="time">${g.time} <span class="ampm">${g.ap}</span>${LEAGUE_NAME[g.lg]?`<span class="lgname">${LEAGUE_NAME[g.lg]}</span>`:''}</div>
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">${isEvent(g)?`<div class="evt"><span class="ee">${g._emoji||'🏆'}</span><div><div class="et">${g.title}</div><div class="es">${g.sub||''}</div></div></div></div>`:`
-          <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.name}<span>${sub(g.a)}</span></div></div>
+          <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.rank?`<b class="rk">${g.a.rank}</b> `:''}${g.a.name}<span>${sub(g.a)}</span></div></div>
           <div class="mid">${icon?`<span class="spico">${icon}</span>`:''}${center}</div>
-          <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.name}<span>${sub(g.b)}</span></div></div></div>`}
+          <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.rank?`<b class="rk">${g.b.rank}</b> `:''}${g.b.name}<span>${sub(g.b)}</span></div></div></div>`}
         <div class="watch"><div class="wlabel"><span>Where to watch</span><span class="chev">All channels ›</span></div><div class="chips">${chips||'<span class="lgname" style="margin:0">No TV listed yet</span>'}</div>${black}</div></div>`;
     };
     let ord=games.map((g,i)=>i);
@@ -730,7 +737,19 @@
   const levelchip=document.getElementById('levelchip'), levelwrap=document.getElementById('levelwrap');
   // (older versions could save 'scholastic', which is now a coming-soon item in Settings)
   let curLevel=(()=>{ try{ const v=localStorage.getItem('gdr_level'); return LVLN[v]?v:'pro'; }catch(e){ return 'pro'; } })();
-  let curSport='hockey';
+  // The sport the app opens on (Settings → Default sport); hockey until one is picked.
+  let curSport=(()=>{ try{ return localStorage.getItem('gdr_sport')||'hockey'; }catch(e){ return 'hockey'; } })();
+  // College football: every FBS game, the Top 25, one conference, or FCS (Settings → College football).
+  // g = the feed's group: 80 FBS, 81 FCS, else a conference.
+  const CF_PICKS=[
+    {v:'all',l:'All FBS games',g:'80'},{v:'top25',l:'Top 25 only',g:'80'},
+    {v:'sec',l:'SEC',g:'8'},{v:'b10',l:'Big Ten',g:'5'},{v:'acc',l:'ACC',g:'1'},{v:'b12',l:'Big 12',g:'4'},
+    {v:'aac',l:'American',g:'151'},{v:'mw',l:'Mountain West',g:'17'},{v:'sbc',l:'Sun Belt',g:'37'},{v:'mac',l:'MAC',g:'15'},
+    {v:'cusa',l:'Conference USA',g:'12'},{v:'pac12',l:'Pac-12',g:'9'},{v:'ind',l:'Independents (Notre Dame and others)',g:'18'},
+    {v:'fcs',l:'FCS (smaller schools)',g:'81'},
+  ];
+  let cfPick=(()=>{ try{ const v=localStorage.getItem('gdr_cf'); return CF_PICKS.some(c=>c.v===v)?v:'all'; }catch(e){ return 'all'; } })();
+  const cfInfo=()=>CF_PICKS.find(c=>c.v===cfPick)||CF_PICKS[0];
   // The chip for a sport at this level; falls back to its men's or women's version, then the first sport.
   function sportInfo(sport,level){ const L=sportsFor(level), base=sport.split('-')[0];
     return L.find(s=>s.sp===sport) || L.find(s=>s.sp===base) || L.find(s=>s.sp===base+'-w') || L[0]; }
@@ -756,9 +775,23 @@
     document.querySelectorAll('#levelDefault button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
     if(levelchip)levelchip.innerHTML=LVLN[v]+' <span style="opacity:.75;font-size:11px">▾</span>';
     if(save){ try{localStorage.setItem('gdr_level',v);}catch(e){} }
-    curSport=sportInfo(curSport,curLevel).sp; buildChips();
+    curSport=sportInfo(curSport,curLevel).sp; buildChips(); buildDefaultPicks();
     applySportLevel();
   }
+  function buildDefaultPicks(){
+    const sd=document.getElementById('sportDefault'), cf=document.getElementById('cfPick'); if(!sd||!cf) return;
+    let saved=null; try{ saved=localStorage.getItem('gdr_sport'); }catch(e){}
+    const seen=new Set();
+    sd.innerHTML=sportsFor(curLevel).filter(x=>!seen.has(x.sp)&&seen.add(x.sp))
+      .map(x=>`<option value="${x.sp}"${x.sp===(saved||curSport)?' selected':''}>${x.e} ${chipName(x)}</option>`).join('');
+    cf.innerHTML=CF_PICKS.map(c=>`<option value="${c.v}"${c.v===cfPick?' selected':''}>${c.l}</option>`).join('');
+  }
+  document.getElementById('sportDefault').onchange=e=>{ const v=e.target.value;
+    try{localStorage.setItem('gdr_sport',v);}catch(e){}
+    curSport=v; buildChips(); applySportLevel(); };
+  document.getElementById('cfPick').onchange=e=>{ cfPick=e.target.value;
+    try{localStorage.setItem('gdr_cf',cfPick);}catch(e){}
+    if(!demoMode){ liveGames=null; applyDemo(); render(); fetchLive(); } };
   const genderBtns=document.querySelectorAll('#genderSeg button');
   const markGender=()=>genderBtns.forEach(x=>x.classList.toggle('on',x.dataset.g===genderPref));
   genderBtns.forEach(b=>b.onclick=()=>{ genderPref=b.dataset.g; try{localStorage.setItem('gdr_gender',genderPref);}catch(e){} markGender(); setLevel(curLevel,false); });
@@ -792,14 +825,16 @@
       const now = ymd(new Date());
       games = (liveGames||[]).filter(g=> g.startDay ? (g.startDay<=sel && sel<=g.endDay) : (!g.startISO || ymd(new Date(g.startISO))===sel) )
         // a multi-day tournament is under way today, still to come on later days, and done on earlier ones
-        .map(g=> g.startDay && sel!==now && !g.off ? {...g, status: sel>now?'sched':'final'} : g);
+        .map(g=> g.startDay && sel!==now && !g.off ? {...g, status: sel>now?'sched':'final'} : g)
+        // College football "Top 25 only": keep games with a ranked team
+        .filter(g=> cfPick!=='top25' || g.lg!=='college-football' || (g.a&&g.a.rank) || (g.b&&g.b.rank));
     }
   }
   function fmtTime(iso){ const d=new Date(iso); let h=d.getHours(); const m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12; if(h===0)h=12; return {time:h+':'+String(m).padStart(2,'0'), ap}; }
   function tzAbbr(){ try{ return new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value; }catch(e){ return ''; } }
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
-    const view=()=>[allMode,curLevel,curSport,genderPref,liveDate].join('|'), asked=view();
+    const view=()=>[allMode,curLevel,curSport,genderPref,liveDate,cfPick].join('|'), asked=view();
     try{
       // Always request the selected day explicitly (not sending a date makes the feed
       // default to the last completed slate, so "Today" could show nothing). Also pull
@@ -814,7 +849,7 @@
       const lgs = Object.keys(byLg).join(',');
       if(!lgs) return;
       const reqs = days.map(d=>
-        fetch('/api/scores?league='+lgs+'&date='+d,{cache:'no-store'})
+        fetch('/api/scores?league='+lgs+'&date='+d+(lgs.includes('college-football')&&cfInfo().g!=='80'?'&group='+cfInfo().g:''),{cache:'no-store'})
           .then(r=>r.ok?r.json():{games:[]}).catch(()=>({games:[]})));
       const results = await Promise.all(reqs);
       if(view()!==asked) return; // user switched sport/level/day meanwhile; ignore this late reply
