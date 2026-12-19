@@ -19,16 +19,37 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.13" }
+      # Signs the Google Play bundle when the key has been added under Settings > Secrets > Actions.
+      - name: Load the signing key
+        id: key
+        env: { KEY: "${{ secrets.GDR_KEYSTORE_BASE64 }}" }
+        run: |
+          if [ -n "$KEY" ]; then
+            umask 077; echo "$KEY" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "signed=true" >> "$GITHUB_OUTPUT"
+          else echo "signed=false" >> "$GITHUB_OUTPUT"; echo "No signing key yet: the Play bundle will be unsigned."; fi
       - name: Build
         working-directory: android
+        env:
+          GDR_VERSION_CODE: ${{ github.run_number }}
+          GDR_KEYSTORE: ${{ steps.key.outputs.signed == 'true' && format('{0}/upload.jks', runner.temp) || '' }}
+          GDR_KEYSTORE_PASSWORD: ${{ secrets.GDR_KEYSTORE_PASSWORD }}
+          GDR_KEY_PASSWORD: ${{ secrets.GDR_KEYSTORE_PASSWORD }}
+          GDR_KEY_ALIAS: upload
         run: gradle --no-daemon assembleDebug bundleRelease lintDebug
+      - name: Check the signature
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tee /tmp/sig.txt
+          grep -q "jar verified" /tmp/sig.txt
+          keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab | grep SHA256
+          rm -f "$RUNNER_TEMP/upload.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: GameDayRadar-test-app
           path: android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: GameDayRadar-play-bundle-unsigned
+          name: GameDayRadar-${{ steps.key.outputs.signed == 'true' && 'for-Google-Play' || 'play-bundle-unsigned' }}
           path: android/app/build/outputs/bundle/release/app-release.aab
       - name: Run it on an Android 16 phone emulator
         run: bash android/smoke-test.sh
