@@ -1,0 +1,13 @@
+name: High school list
+# Rebuilds data/schools from the free US government lists. Run it by hand about once a year.
+on:
+  workflow_dispatch:
+  push: { branches: [high-schools], paths: ["tools/import_schools.py", ".github/workflows/schools.yml"] }
+permissions: { contents: write }
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/import_schools.py probe
