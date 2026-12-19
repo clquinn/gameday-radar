@@ -421,7 +421,11 @@
     const zip = myZip;   // ignore replies for this ZIP if you've moved on by the time they arrive
     try{
       const r = await fetch('/api/channels?zip='+encodeURIComponent(zip));
-      const d = await r.json(); if(!d.ok || !d.providers) return;
+      const d = await r.json(); if(!d.ok || !d.providers || zip!==myZip) return;
+      // The place you're in now offers the cable & satellite companies that serve this ZIP (not a fixed list).
+      const det = AREAS.find(a=>a.detected);
+      if(det){ const here = PROVIDERS.filter(p=>p.type==="area" && matchLineup(p.name, d.providers)).map(p=>p.name);
+        if(here.length){ det.providers = here; buildAreas(); render(); } }
       const want = [...new Set([...myProviders, ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
       for(const p of want){
         if(channelData[p]) continue;
@@ -429,28 +433,43 @@
         const cr = await fetch('/api/channels?zip='+encodeURIComponent(zip)+'&lineup='+encodeURIComponent(lu.lineupID));
         const cd = await cr.json(); if(zip!==myZip) return; if(cd.ok && cd.channels) channelData[p]=cd.channels;
       }
+      render();   // put the real channel numbers on the game cards too
       if(document.getElementById('detail').classList.contains('open')){ const i=+document.getElementById('detail').dataset.i; if(!isNaN(i)) openDetail(i); }
     }catch(e){}
   }
+  // Set the "you're here now" place and its ZIP. If you were on it, the app follows you there.
+  function applyDetected(name, zip){
+    if(zip){ zip=String(zip).trim().slice(0,5);
+      if(zip!==myZip) channelData={};   // new ZIP: the old place's channel numbers no longer apply
+      myZip=zip; try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
+    if(!name) return;
+    const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
+    det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
+    if(wasOn){ currentArea=det; saveSettings(); }
+    buildAreas(); render();
+  }
+  // Fallback when the phone won't share GPS (permission off, or it times out): a rough city and ZIP
+  // from your internet address. Less exact, but it still moves you when you travel.
+  async function locateByNetwork(){
+    if(!/^https?:$/.test(location.protocol)) return;
+    try{
+      const d=await fetch('/api/where').then(r=>r.json());
+      if(!d.ok || !d.city || (d.country && d.country!=='US')) return;
+      applyDetected(d.region?d.city+', '+d.region:d.city, d.zip);
+    }catch(e){}
+  }
   function detectLocation(){
-    if(!navigator.geolocation) return;
+    if(!navigator.geolocation){ locateByNetwork(); return; }
     navigator.geolocation.getCurrentPosition(async pos=>{
       try{
         const {latitude,longitude}=pos.coords;
         const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
-        if(!r.ok) return; const d=await r.json();
+        if(!r.ok){ locateByNetwork(); return; } const d=await r.json();
         const city=d.city||d.locality||d.principalSubdivision;
         const st=(d.principalSubdivisionCode||'').replace(/^US-/,'');
-        const name=city?(st?city+', '+st:city):null;
-        if(d.postcode){ const zip=String(d.postcode).trim(); if(zip!==myZip) channelData={};   // new ZIP: the old place's channel numbers no longer apply
-          myZip=zip; try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
-        if(!name) return;
-        const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
-        det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
-        if(wasOn){ currentArea=det; saveSettings(); }
-        buildAreas(); render();
-      }catch(e){}
-    }, ()=>{}, {timeout:8000, maximumAge:60000});
+        applyDetected(city?(st?city+', '+st:city):null, d.postcode);
+      }catch(e){ locateByNetwork(); }
+    }, ()=>locateByNetwork(), {timeout:15000, maximumAge:60000});
   }
   function saveSettings(){ try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
 
@@ -458,7 +477,10 @@
   function tagFor(w){ if(!w.stream) return "free"; return myStreaming.includes(w.s)?"incl":"sub"; }
   function freeForYou(g){ return g.watch.some(w=>tagFor(w)!=="sub"); }
   function myPortable(){ return myProviders.filter(p=>ptype(p)==="portable"); }
+  function myAreaProviders(){ return myProviders.filter(p=>ptype(p)==="area"); }
   function inlineHint(net){
+    for(const p of myAreaProviders()){ const c=findChannel(channelData[p], net); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; }
+    if(!PROV_CH[net]) return "";
     const ab=currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
     if(ab) return `Ch ${PROV_CH[net][ab]} · ${ab.split(' ')[0]}`;
     const port=myPortable().find(p=>PROV_CH[net][p]==="inc");
@@ -487,7 +509,7 @@
       const icon=g._emoji||(demoMode?'🏒':'');   // the sport, so a long list is easy to follow (demo games are NHL)
       const chips=g.watch.map(w=>{
         const t=tagFor(w);let num="";
-        if(BROADCAST.includes(w.s)){const h=inlineHint(w.s);if(h)num=`<span class="num">${h}</span>`;}
+        if(!w.stream){const h=inlineHint(w.s);if(h)num=`<span class="num">${h}</span>`;}
         return `<span class="chip">${w.s} ${num}<span class="tag ${t}">${tagText[t]}</span></span>`;
       }).join("");
       const black=g.blackout?`<div class="blackout">⚠ May be blacked out in ${currentArea.name.split(',')[0]}</div>`:"";
@@ -551,10 +573,10 @@
     if(bcast.length){
       html+=`<div class="sect"><h3>📍 On cable &amp; satellite in ${currentArea.name.split(',')[0]}</h3>`;
       bcast.forEach(w=>{
-        const provs=currentArea.providers.filter(p=>ptype(p)==="area");
+        const provs=[...new Set([...myAreaProviders(), ...currentArea.providers])].filter(p=>ptype(p)==="area");
         provs.sort((a,b)=>(myProviders.includes(b)?1:0)-(myProviders.includes(a)?1:0));
         const rows=provs.map(p=>{const mine=myProviders.includes(p);
-          const real=findChannel(channelData[p], w.s); const c = real!=null ? real : PROV_CH[w.s][p];
+          const real=findChannel(channelData[p], w.s); const c = real!=null ? real : (PROV_CH[w.s][p]||"no");
           const disp = real!=null ? `<span class="ch">Ch ${real}</span>`
             : c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>—</small></span>`:`<span class="ch">Ch ${c}</span>`;
           return `<div class="prov ${mine?'mine':''}"><div class="pn">${p}${mine?'<span class="mineflag">Yours</span>':''}</div>${disp}</div>`;}).join("");
