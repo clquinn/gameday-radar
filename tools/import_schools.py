@@ -11,9 +11,15 @@ def get(u, raw=False):
         except Exception as e: err = e
     raise err
 if "probe" in sys.argv:
-    d = get(PUB + "?f=json"); print("PUB", d["name"], d.get("maxRecordCount"), [f["name"] for f in d["fields"]])
+    for PUB in (PUB, PUB.replace("arcgis/rest", "ArcGIS/rest"), "https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2324/MapServer/0", "https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2223/MapServer/0", "https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2122/MapServer/0"):
+        try:
+            d = get(PUB + "?f=json")
+            if "fields" in d: break
+            print("no:", PUB, json.dumps(d)[:200])
+        except Exception as e: print("no:", PUB, e)
+    print("PUB", PUB, d.get("name"), d.get("maxRecordCount"), [f["name"] for f in d.get("fields", [])])
     for f in ("SCHOOL_LEVEL", "STATUS", "SCHOOL_TYPE_TEXT", "VIRTUAL", "GSHI"):
-        try: print(f, [list(x["attributes"].values()) for x in get(PUB + "/query?" + urllib.parse.urlencode(dict(where="1=1", groupByFieldsForStatistics=f, outStatistics=json.dumps([dict(statisticType="count", onStatisticField="OBJECTID", outStatisticFieldName="n")]), f="json")))["features"]])
+        try: print(f, [list(x["attributes"].values()) for x in get(PUB + "/query?" + urllib.parse.urlencode(dict(where="1=1", groupByFieldsForStatistics=f, outStatistics=json.dumps([dict(statisticType="count", onStatisticField="OBJECTID", outStatisticFieldName="n")]), f="json")))["features"]][:30])
         except Exception as e: print(f, e)
     print(get(PUB + "/query?" + urllib.parse.urlencode(dict(where="SCH_NAME='Mission Viejo High'", outFields="*", f="json")))["features"][:1])
     for u in PSS:
