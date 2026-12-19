@@ -161,7 +161,7 @@
 
   .panel{position:absolute;inset:0;background:var(--bg);transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);z-index:50;overflow-y:auto;} .panel.open{transform:translateX(0);}
   .phead{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;z-index:5;}
-  .back{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--muted);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:18px;} .phead .pt{font-size:16px;font-weight:700;}
+  .back{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--muted);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:18px;} .phead .pt{font-size:20px;font-weight:700;}
   .pbody{padding:16px;}
   .sect{margin-bottom:22px;} .sect h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle);margin:0 0 10px;display:flex;align-items:center;gap:6px;}
   .netblock{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden;margin-bottom:11px;}
@@ -184,8 +184,8 @@
   .placerow .ptag{font-size:9.5px;font-weight:800;text-transform:uppercase;color:var(--primary);border:1px solid var(--primary);border-radius:5px;padding:2px 6px;} .placerow .chk{color:var(--success);font-size:18px;}
   .addrow{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--primary);font-weight:700;font-size:13px;border:1px dashed var(--border);border-radius:12px;padding:13px;cursor:pointer;}
 
-  .field{margin-bottom:20px;} .field label{display:block;font-size:12px;font-weight:700;color:var(--fg);margin-bottom:5px;display:flex;align-items:center;gap:7px;}
-  .tname .rk{font-size:11px;color:var(--fg-subtle);font-weight:700;} .field .hint{font-size:11px;color:var(--fg-subtle);font-weight:400;margin-bottom:9px;}
+  .field{margin-bottom:26px;} .field label{display:block;font-size:18px;font-weight:800;color:var(--fg);margin-bottom:5px;display:flex;align-items:center;gap:7px;}
+  .tname .rk{font-size:11px;color:var(--fg-subtle);font-weight:700;} .field .hint{font-size:13px;color:var(--fg-subtle);font-weight:400;margin-bottom:9px;}
   .badge{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:5px;}
   .badge.area{color:var(--warning);background:var(--warning-bg);border:1px solid var(--warning);}
   .badge.port{color:var(--primary);background:rgba(110,168,254,.15);border:1px solid var(--primary);}
@@ -251,7 +251,7 @@
       <div class="field"><label>Appearance</label>
         <div class="hint">Switch between light and dark.</div>
         <div class="seg" id="themeSeg"><button data-t="light">☀︎ Light</button><button data-t="dark">🌙 Dark</button></div></div>
-      <div class="field"><label>Demo mode <span class="badge port">Sample live scores</span></label>
+      <div class="field hidden" id="demoField"><label>Demo mode <span class="badge port">Sample live scores</span></label>
         <div class="hint">Shows a few games as live with ticking scores even when nothing's really on — great for showing the app off. Turn off to see only real games.</div>
         <div class="toggle" id="demoToggle"><div class="sw"></div><div class="lab">Demo live scores</div></div></div>
       <div class="field"><label>Cable &amp; satellite <span class="badge area">Changes by area</span></label>
@@ -818,7 +818,10 @@
       if(sc)sc.innerHTML=g.score.a+'<i>–</i>'+g.score.b;
     });
   }
-  let demoMode = (()=>{ try{ const v=localStorage.getItem('gdr_demo'); return v===null ? false : v==='1'; }catch(e){ return false; } })();
+  // Demo mode is only for the owner: signing in at /admin sets gdr_owner in this browser, signing out clears it.
+  const isOwner = (()=>{ try{ return localStorage.getItem('gdr_owner')==='1'; }catch(e){ return false; } })();
+  document.getElementById('demoField').classList.toggle('hidden', !isOwner);
+  let demoMode = isOwner && (()=>{ try{ return localStorage.getItem('gdr_demo')==='1'; }catch(e){ return false; } })();
   DEMO_GAMES.forEach(g=>{ if(g.status==='live'&&g._sec!=null){ g.demo=true; g.seed={a:g.score.a,b:g.score.b,per:g._per,sec:g._sec}; } });
   function applyDemo(){
     if(demoMode){

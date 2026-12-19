@@ -118,6 +118,7 @@
       return;
     }
     show('dash');
+    try { localStorage.setItem('gdr_owner', '1'); } catch (e) {}   // shows Demo mode in the app's Settings, in this browser
     $('asof').textContent = 'As of ' + fmt(d.asOf);
     const t = d.tvmedia, pct = Math.min(100, Math.round((t.used / t.limit) * 100));
     $('tvUsed').innerHTML = `${t.used} <small>of ${t.limit}</small>`;
@@ -180,7 +181,7 @@
     if (r.ok) load();
     else $('err').textContent = r.error === 'wrong_password' ? 'Wrong password.' : r.error === 'not_configured' ? 'The owner password isn’t set up yet (ADMIN_PASSWORD in Vercel).' : 'Couldn’t sign in.';
   };
-  $('logout').onclick = async () => { await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); show('login'); };
+  $('logout').onclick = async () => { try { localStorage.removeItem('gdr_owner'); } catch (e) {} await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }); show('login'); };
   $('refresh').onclick = load;
   load();
 </script>
