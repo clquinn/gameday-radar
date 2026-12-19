@@ -2,14 +2,14 @@
 
 Sources, both free and in the public domain, from the National Center for Education Statistics:
   public schools   Common Core of Data, 2021-22 (the newest year on their map server)
-  private schools  Private School Survey, 2023-24 (only schools that answered the survey)
+  private schools  Private School Survey, 2023-24, plus schools that skipped it but answered in 2021-22 or 2019-20
 Kept: open schools with a 12th grade and at least 20 students in grades 9-12.
 Left out: fully online, alternative and special education schools.
 Each school: [id, name, city, zip, county, latitude, longitude, students in 9-12, "public"/"private"]
 """
 import csv, io, json, os, re, time, urllib.parse, urllib.request, zipfile
 PUB = "https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2122/MapServer/0/query?"
-PSS = "https://nces.ed.gov/surveys/pss/zip/pss2324_pu_csv.zip"
+PSS = [(y, f"https://nces.ed.gov/surveys/pss/zip/pss{y}_pu_csv.zip") for y in ("2324", "2122", "1920")]   # newest first
 STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
 MIN = 20
 
@@ -31,6 +31,8 @@ def title(s):
         s = re.sub(r"\b(Ii|Iii|Iv|Jfk|Stem|Usa|Ymca)\b", lambda m: m.group(0).upper(), s)
         s = re.sub(r"\bMc([a-z])", lambda m: "Mc" + m.group(1).upper(), s)
         s = re.sub(r"\bO'([a-z])", lambda m: "O'" + m.group(1).upper(), s)
+        s = re.sub(r"\b(St|Mary|Margaret|Joseph|John|Paul|Michael|Andrew|Mark|Luke|Thomas|Anne|Peter|James|George|Stephen|Timothy|Patrick|Anthony|Catherine|Elizabeth|Francis|Bishop|Boy|Girl|Women|Men|Children) S\b", r"\1's", s)
+        s = re.sub(r"\bJserra\b", "JSerra", s)
         s = s[:1].upper() + s[1:]
     return s
 def school(s):
@@ -59,12 +61,18 @@ while True:
     if len(d["features"]) < 2000 and not d.get("exceededTransferLimit"): break
 print("public schools with a 12th grade:", seen)
 
-z = zipfile.ZipFile(io.BytesIO(get(PSS)))
-rows = list(csv.DictReader(io.StringIO(z.read([n for n in z.namelist() if n.lower().endswith(".csv")][0]).decode("latin-1"))))
-for a in rows:   # P270, P280, P290, P300 = students in grades 9, 10, 11, 12
-    n = sum(num(a[g]) for g in ("P270", "P280", "P290", "P300")); st = a["PL_STABB"].strip() or a["PSTABB"]
-    if st in STATES and num(a["P300"]) > 0 and n >= MIN:
-        add(st, [a["PPIN"], school(a["PINST"]), title(a["PL_CIT"].strip() or a["PCITY"]), (a["PL_ZIP"].strip() or a["PZIP"])[:5].zfill(5), title(a["PCNTNM"]), round(float(a["LATITUDE24"] or 0), 4), round(float(a["LONGITUDE24"] or 0), 4), n, "private"])
+ids = set()
+for year, url in PSS:
+    z = zipfile.ZipFile(io.BytesIO(get(url))); yy = year[2:]; added = 0
+    rows = [{k.upper(): v for k, v in r.items() if k} for r in csv.DictReader(io.StringIO(z.read([n for n in z.namelist() if n.lower().endswith(".csv")][0]).decode("latin-1")))]
+    for a in rows:   # P270, P280, P290, P300 = students in grades 9, 10, 11, 12
+        if a["PPIN"] in ids: continue
+        ids.add(a["PPIN"])
+        n = sum(num(a[g]) for g in ("P270", "P280", "P290", "P300")); st = a.get("PL_STABB", "").strip() or a["PSTABB"]
+        if st in STATES and num(a["P300"]) > 0 and n >= MIN:
+            added += 1
+            add(st, [a["PPIN"], school(a["PINST"]), title(a.get("PL_CIT", "").strip() or a["PCITY"]), (a.get("PL_ZIP", "").strip() or a["PZIP"])[:5].zfill(5), title(a["PCNTNM"]), round(float(a["LATITUDE" + yy] or 0), 4), round(float(a["LONGITUDE" + yy] or 0), 4), n, "private"])
+    print("private survey", year, "rows", len(rows), "high schools added", added)
 
 os.makedirs("data/schools", exist_ok=True); index = {}
 for st in sorted(out):
