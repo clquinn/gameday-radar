@@ -23,7 +23,7 @@ header.nav nav a:hover{color:var(--fg)}
 .store.soon{opacity:.85}
 .web-link{display:inline-block;margin-top:16px;font-weight:600}
 .shot{justify-self:center;width:300px;border-radius:34px;border:8px solid #1d2531;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px var(--border);overflow:hidden;background:#000}
-.shot img{display:block;width:100%}
+.shot img{display:block;width:100%;height:auto}
 section.features{padding:30px 0 50px}
 section h2{font-size:28px;margin:0 0 18px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
