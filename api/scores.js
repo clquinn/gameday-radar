@@ -179,6 +179,8 @@ function mapEvent(ev, league) {
       name: t.shortDisplayName || t.name || t.displayName || "",
       city: t.location || "",
       c: pickColor(t.color),
+      // AP / Playoff ranking for college teams (ESPN sends 99 when unranked)
+      ...(c.curatedRank && c.curatedRank.current >= 1 && c.curatedRank.current <= 25 ? { rank: c.curatedRank.current } : {}),
     };
   };
 
@@ -200,11 +202,14 @@ function mapEvent(ev, league) {
   return g;
 }
 
-async function loadLeague(league, date) {
+// College football filter from Settings: FBS (80), FCS (81) or one conference.
+const CF_GROUPS = new Set(["80", "81", "1", "4", "5", "8", "9", "12", "15", "17", "18", "37", "151"]);
+
+async function loadLeague(league, date, group) {
   const path = LEAGUE_PATHS[league];
   const params = new URLSearchParams();
   if (date) params.set("dates", date);
-  if (LEAGUE_GROUPS[league]) params.set("groups", LEAGUE_GROUPS[league]);
+  if (LEAGUE_GROUPS[league]) params.set("groups", league === "college-football" && CF_GROUPS.has(group) ? group : LEAGUE_GROUPS[league]);
   params.set("limit", "500");
   const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?${params}`;
   const r = await fetch(url, { headers: { "User-Agent": "GameDayRadar/1.0" }, signal: AbortSignal.timeout(8000) });
@@ -226,7 +231,8 @@ export default async function handler(req, res) {
   // which can still be yesterday's in the morning, so the app always sends a date.
   const date = /^\d{8}$/.test(req.query.date || "") ? req.query.date : "";
 
-  const results = await Promise.allSettled(leagues.map((l) => loadLeague(l, date)));
+  const group = String(req.query.group || "");
+  const results = await Promise.allSettled(leagues.map((l) => loadLeague(l, date, group)));
   const games = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   // One league being down shouldn't hide the others; report it and carry on.
   const errors = {};
