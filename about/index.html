@@ -28,7 +28,20 @@
     </div>
     <a class="web-link" href="/">Try it now in your browser ›</a>
   </div>
-  <div class="shot"><img src="/about/app-screen.jpg" alt="GameDay Radar showing today's games with where to watch each one" width="390" height="844"></div>
+  <div class="slides" role="group" aria-roledescription="slideshow" aria-label="App screens">
+    <button class="arrow" type="button" data-step="-1" aria-label="Previous screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4v16L6 12z"/></svg></button>
+    <div class="shot">
+      <div class="track" id="track" tabindex="0" aria-label="App screens, swipe or use the arrows">
+        <figure class="slide" data-cap="Every game on your day"><img src="/about/screen-games.jpg" alt="A day of football games with the channel for each one" width="585" height="1266"></figure>
+        <figure class="slide" data-cap="Every channel it’s on"><img src="/about/screen-watch.jpg" alt="Patriots at Chiefs: ESPN and ABC channel numbers on Cox, Spectrum, AT&amp;T U-verse and DirecTV" width="585" height="1266" loading="lazy"></figure>
+        <figure class="slide" data-cap="Pick the TV you have"><img src="/about/screen-settings.jpg" alt="Settings: choose your cable, satellite and streaming services" width="585" height="1266" loading="lazy"></figure>
+        <figure class="slide" data-cap="Light or dark"><img src="/about/screen-light.jpg" alt="Basketball games in the light theme" width="585" height="1266" loading="lazy"></figure>
+      </div>
+    </div>
+    <button class="arrow" type="button" data-step="1" aria-label="Next screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l11-8z"/></svg></button>
+    <p class="cap" id="cap" aria-live="polite">Every game on your day</p>
+    <div class="dots" id="dots"></div>
+  </div>
 </div>
 
 <section class="features"><div class="wrap">
@@ -52,5 +65,21 @@
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
   <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a></span>
 </div></footer>
+<script>
+  // Phone slideshow: arrows, dots, arrow keys or a swipe. Works by scrolling, so swiping needs no code.
+  (() => {
+    const track = document.getElementById('track'), slides = [...track.children], cap = document.getElementById('cap'), dots = document.getElementById('dots');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let now = 0;
+    const go = (i) => { i = (i + slides.length) % slides.length; track.scrollTo({ left: i * track.clientWidth, behavior: calm ? 'auto' : 'smooth' }); };
+    const mark = () => { slides.forEach((s, i) => s.toggleAttribute('inert', i !== now)); [...dots.children].forEach((d, i) => d.setAttribute('aria-current', i === now)); cap.textContent = slides[now].dataset.cap; };
+    slides.forEach((s, i) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', s.dataset.cap); d.onclick = () => go(i); dots.appendChild(d); });
+    document.querySelectorAll('.slides .arrow').forEach((b) => b.onclick = () => go(now + Number(b.dataset.step)));
+    track.onkeydown = (e) => { const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (s) { e.preventDefault(); go(now + s); } };
+    track.onscroll = () => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== now && slides[i]) { now = i; mark(); } };
+    addEventListener('resize', () => track.scrollTo({ left: now * track.clientWidth }));
+    mark();
+  })();
+</script>
 </body>
 </html>

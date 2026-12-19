@@ -137,6 +137,12 @@ async function getLineups(zip, savedOnly) {
   }
 }
 
+// TV Media lists ESPN on ESPN2's number in some DirecTV areas. DirecTV uses the same numbers
+// everywhere: ESPN 206, ESPN2 209. Corrected on the way out, so saved copies are fixed for free.
+export function fixKnown(ch) {
+  return ch && ch.ESPN === "209" && ch.ESPN2 === "209" ? { ...ch, ESPN: "206" } : ch;
+}
+
 async function getChannels(lineupID, zip, savedOnly) {
   const ck = "channels:" + lineupID;
   const hit = getCached(ck);
@@ -179,6 +185,7 @@ export default async function handler(req, res) {
       ? "s-maxage=3600" : "s-maxage=86400, stale-while-revalidate=604800");
     if (lineup) {
       const r = await getChannels(lineup, zip, savedOnly);
+      r.channels = fixKnown(r.channels);
       keep(r);
       return res.status(200).json({ ok: true, lineup, ...r });
     }
