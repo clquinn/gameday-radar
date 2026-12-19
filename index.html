@@ -195,6 +195,10 @@
   .opt .ck{width:16px;height:16px;border-radius:5px;border:1px solid var(--fg-subtle);display:grid;place-items:center;font-size:11px;color:transparent;}
   .opt.on{border-color:var(--success);color:var(--fg);background:var(--success-bg);} .opt.on .ck{background:var(--success);border-color:var(--success);color:var(--primary-fg);}
   .savebtn{width:100%;border:0;background:var(--success);color:var(--primary-fg);font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:12px;cursor:pointer;margin-top:4px;}
+  .schpick{margin:10px 0;} .schcount{font-size:13px;color:var(--fg-subtle);margin:-12px 0 10px;}
+  .schrow{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;margin-bottom:8px;color:var(--fg);font:inherit;cursor:pointer;}
+  .schrow .stx{flex:1;min-width:0;} .schrow b{display:block;font-size:14px;} .schrow small{color:var(--fg-subtle);font-size:12px;}
+  .schrow .star{font-size:22px;line-height:1;color:var(--fg-subtle);} .schrow[aria-pressed="true"] .star{color:var(--warning);}
   .soonrow{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;color:var(--fg);font:inherit;cursor:pointer;}
   .soonrow .sico{font-size:20px;} .soonrow .stx{flex:1;} .soonrow b{display:block;font-size:14px;} .soonrow small{color:var(--fg-subtle);font-size:11.5px;}
   .dlg{margin:auto;width:calc(100% - 48px);max-width:340px;border:1px solid var(--border);border-radius:18px;background:var(--card);color:var(--fg);padding:24px 20px 20px;text-align:center;}
@@ -284,6 +288,22 @@
         <div class="hint">Review or change your ad consent choices.</div>
         <a class="soonrow" href="gamedayradar://ad-privacy" style="color:inherit;text-decoration:none"><span class="sico">🔒</span><span class="stx"><b>Ad privacy choices</b></span></a></div>
       <button class="savebtn" data-close>Save settings</button>
+    </div>
+  </div>
+
+  <!-- High school finder. Only the owner sees it for now; everyone else gets the "coming" message. -->
+  <div class="panel" id="schools">
+    <div class="phead"><div class="back" data-close>‹</div><div class="pt">High schools</div></div>
+    <div class="pbody">
+      <div class="field hidden" id="mySchoolsField"><label>Your schools</label><div id="mySchools"></div></div>
+      <div class="field"><label>Find a school</label>
+        <div class="seg" id="schoolMode"><button data-m="near">Near me</button><button data-m="state">By state</button></div>
+        <div class="schpick"><select class="input" id="schoolMiles" aria-label="Distance"><option value="10">Within 10 miles</option><option value="25">Within 25 miles</option><option value="50">Within 50 miles</option></select>
+          <select class="input" id="schoolState" aria-label="State"></select></div>
+        <input class="input" id="schoolQ" type="search" placeholder="School, city or ZIP" aria-label="School, city or ZIP" autocomplete="off"></div>
+      <div class="hint schcount" id="schoolCount" role="status"></div>
+      <div id="schoolList"></div>
+      <button class="addrow hidden" id="schoolMore" style="width:100%;background:none;font:inherit">Show more</button>
     </div>
   </div>
 
@@ -537,11 +557,12 @@
       applyDetected(d.region?d.city+', '+d.region:d.city, d.zip);
     }catch(e){}
   }
+  let myLL=null;   // where you are, while the app is open; used to measure distance to schools
   function detectLocation(){
     if(!navigator.geolocation){ locateByNetwork(); return; }
     navigator.geolocation.getCurrentPosition(async pos=>{
       try{
-        const {latitude,longitude}=pos.coords;
+        const {latitude,longitude}=pos.coords; myLL=[latitude,longitude];
         const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
         if(!r.ok){ locateByNetwork(); return; } const d=await r.json();
         const city=d.city||d.locality||d.principalSubdivision;
@@ -948,7 +969,62 @@
     if(brand&&show){ brand.onclick=()=>show.classList.add('show'); show.onclick=()=>show.classList.remove('show'); } })();
 
   const schDlg=document.getElementById('scholasticDlg');
-  document.getElementById('scholasticBtn').onclick=()=>schDlg.showModal();
+  document.getElementById('scholasticBtn').onclick=()=>isOwner?openSchools():schDlg.showModal();
+  if(isOwner) document.querySelector('#scholasticBtn .badge').textContent='Only you see this';
+
+  // ---- High school finder. Lists live in data/schools (built by tools/import_schools.py):
+  // [id, name, city, zip, county, latitude, longitude, students, "public"/"private"]
+  const STATE_NAMES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+  const schEl=id=>document.getElementById(id), schEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const schFiles={}; let schIndex=null, schMode='near', schShow=50, schRun=0, schRows=[];
+  let mySchools=(()=>{ try{ return JSON.parse(localStorage.getItem('gdr_schools'))||[]; }catch(e){ return []; } })();
+  const schGet=f=>schFiles[f]||(schFiles[f]=fetch('/data/schools/'+f+'.json').then(r=>{ if(!r.ok) throw 0; return r.json(); }).catch(e=>{ delete schFiles[f]; throw e; }));
+  const homeState=()=>{ const m=/,\s*([A-Z]{2})$/.exec(currentArea.name||''); return m&&STATE_NAMES[m[1]]?m[1]:'CA'; };
+  function milesApart(a,b){ const r=Math.PI/180, x=Math.sin((b[0]-a[0])*r/2), y=Math.sin((b[1]-a[1])*r/2);
+    return 7918*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*r)*Math.cos(b[0]*r)*y*y)); }
+  // No GPS: use the middle of the schools that share your ZIP (or its first three digits).
+  async function myPoint(){ const det=AREAS.find(a=>a.detected);
+    if(myLL&&(!det||currentArea===det)) return myLL;
+    if(!myZip) return null;
+    const all=await schGet(homeState()); let near=all.filter(s=>s[3]===myZip); if(!near.length) near=all.filter(s=>s[3].slice(0,3)===myZip.slice(0,3));
+    return near.length?[5,6].map(i=>near.reduce((t,s)=>t+s[i],0)/near.length):null; }
+  function schRow(s){ const on=mySchools.some(m=>m.id===s.id);
+    return `<button class="schrow" data-id="${schEsc(s.id)}" aria-pressed="${on}"><span class="stx"><b>${schEsc(s.name)}</b><small>${schEsc(s.city)}, ${s.st}${s.kind==='private'?' · Private':''}${s.mi!=null?' · '+(s.mi<10?s.mi.toFixed(1):Math.round(s.mi))+' mi':''}</small></span><span class="star" aria-hidden="true">${on?'★':'☆'}</span></button>`; }
+  function drawSchools(){
+    schEl('mySchoolsField').classList.toggle('hidden',!mySchools.length);
+    schEl('mySchools').innerHTML=mySchools.map(schRow).join('');
+    schEl('schoolList').innerHTML=schRows.slice(0,schShow).map(schRow).join('');
+    schEl('schoolMore').classList.toggle('hidden',schRows.length<=schShow);
+  }
+  async function findSchools(){
+    const run=++schRun, q=schEl('schoolQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean), say=t=>{ schEl('schoolCount').textContent=t; };
+    const near=schMode==='near', miles=+schEl('schoolMiles').value; schShow=50;
+    schEl('schoolMiles').classList.toggle('hidden',!near); schEl('schoolState').classList.toggle('hidden',near);
+    schEl('schoolMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===schMode));
+    try{
+      schIndex=schIndex||await schGet('index'); let here=null, sts=[schEl('schoolState').value];
+      if(near){ here=await myPoint(); if(run!==schRun) return;
+        if(!here){ schRows=[]; drawSchools(); say('We don’t know where you are yet. Turn on location, or pick By state.'); return; }
+        const dy=miles/69, dx=dy/Math.cos(here[0]*Math.PI/180);
+        sts=Object.keys(schIndex.states).filter(k=>{ const b=schIndex.states[k].box; return here[0]>b[0]-dy&&here[0]<b[2]+dy&&here[1]>b[1]-dx&&here[1]<b[3]+dx; }); }
+      const files=await Promise.all(sts.map(schGet)); if(run!==schRun) return;
+      schRows=files.flatMap((f,i)=>f.map(s=>({id:s[0],st:sts[i],name:s[1],city:s[2],zip:s[3],kind:s[8],mi:here?milesApart(here,[s[5],s[6]]):null})))
+        .filter(s=>(!near||s.mi<=miles)&&q.every(w=>(s.name+' '+s.city+' '+s.zip).toLowerCase().includes(w)));
+      if(near) schRows.sort((a,b)=>a.mi-b.mi);
+      drawSchools(); const n=schRows.length;
+      say(n?`${n.toLocaleString()} ${n===1?'school':'schools'} ${near?`within ${miles} miles`:'in '+STATE_NAMES[sts[0]]}. Tap a star to save yours.`:'No schools match. Try a shorter name'+(near?' or a longer distance.':'.'));
+    }catch(e){ if(run===schRun){ schRows=[]; drawSchools(); say('Couldn’t load the school list. Check your connection and try again.'); } }
+  }
+  function openSchools(){ schEl('schoolState').value=homeState(); schEl('schools').classList.add('open'); drawSchools(); findSchools(); }
+  schEl('schoolState').innerHTML=Object.keys(STATE_NAMES).sort((a,b)=>STATE_NAMES[a]<STATE_NAMES[b]?-1:1).map(k=>`<option value="${k}">${STATE_NAMES[k]}</option>`).join('');
+  schEl('schoolMiles').value='25';
+  schEl('schoolMode').onclick=e=>{ const b=e.target.closest('button'); if(b){ schMode=b.dataset.m; findSchools(); } };
+  schEl('schoolMiles').onchange=schEl('schoolState').onchange=schEl('schoolQ').oninput=findSchools;
+  schEl('schoolMore').onclick=()=>{ schShow+=100; drawSchools(); };
+  schEl('schools').addEventListener('click',e=>{ const b=e.target.closest('.schrow'); if(!b) return; const id=b.dataset.id;
+    if(mySchools.some(m=>m.id===id)) mySchools=mySchools.filter(m=>m.id!==id);
+    else { const {st,name,city,kind}=schRows.find(s=>s.id===id); mySchools.push({id,st,name,city,kind}); }
+    try{ localStorage.setItem('gdr_schools',JSON.stringify(mySchools)); }catch(e){} drawSchools(); });
   document.getElementById('scholasticOk').onclick=()=>schDlg.close();
   schDlg.onclick=e=>{ if(e.target===schDlg) schDlg.close(); };   // tap outside to close
 
