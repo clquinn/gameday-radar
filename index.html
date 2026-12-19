@@ -255,7 +255,7 @@
         <div class="hint">Shows a few games as live with ticking scores even when nothing's really on — great for showing the app off. Turn off to see only real games.</div>
         <div class="toggle" id="demoToggle"><div class="sw"></div><div class="lab">Demo live scores</div></div></div>
       <div class="field"><label>Cable &amp; satellite <span class="badge area">Changes by area</span></label>
-        <div class="hint">Tied to a location. We swap channels automatically when you travel.</div>
+        <div class="hint" id="provHint">Tied to a location. We swap channels automatically when you travel.</div>
         <div class="optgrid" id="provArea"></div></div>
       <div class="field"><label>Streaming TV <span class="badge port">Travels with you</span></label>
         <div class="hint">Same channels anywhere you go — no switching needed.</div>
@@ -267,7 +267,7 @@
         <div class="hint">Which competition level the app opens on.</div>
         <div class="seg" id="levelDefault"><button data-v="collegiate">Collegiate</button><button data-v="pro">Professional</button></div></div>
       <div class="field"><label>Default sport</label>
-        <div class="hint">Which sport the app opens on.</div>
+        <div class="hint" id="sportHint">Which sport the app opens on.</div>
         <select class="pick" id="sportDefault" aria-label="Default sport"></select></div>
       <div class="field"><label>College football</label>
         <div class="hint">Which college football games to show: every FBS game, just the Top 25, one conference, or the smaller FCS schools.</div>
@@ -414,6 +414,18 @@
     const norm = s => (s||"").toLowerCase();
     return providers.find(p => tokens.some(t => norm(p.providerName).includes(t)));
   }
+  // The cable & satellite companies serving a ZIP, from its TV Media list. Known ones use the app's names.
+  function localProviders(providers){
+    const known=PROVIDERS.filter(p=>p.type==="area"), out=known.filter(p=>matchLineup(p.name,providers)).map(p=>p.name);
+    for(const l of providers){
+      if(!/^(CAB|SAT)/i.test(l.lineupType||'') || known.some(p=>matchLineup(p.name,[l]))) continue;
+      const n=String(l.providerName||'').split(/\s+-\s+/)[0].replace(/[<>"&]/g,'').replace(/\s+(Communications|Corporation|Network|Cable|Inc\.?|LLC)$/i,'').trim();
+      if(n && !out.includes(n)) out.push(n);
+    }
+    return out;
+  }
+  let localArea=_ls('gdr_local',null);   // { zip, names } for where you are now
+  const localNames=()=>localArea && localArea.zip===myZip && localArea.names.length ? localArea.names : null;
   // Stations the big four networks own in the largest markets (call letters only).
   const OWNED={
     FOX:['KTTV','WNYW','WFLD','KDFW','WTXF','KRIV','WTTG','WAGA','KSAZ','KMSP','WJBK','WOFL','WTVT','KTVU','WFXT','KCPQ','WITI','WJZY','KTBC','WHBQ','KUTP'],
@@ -446,9 +458,10 @@
       const d = await r.json(); if(!d.ok || !d.providers || zip!==myZip) return;
       // The place you're in now offers the cable & satellite companies that serve this ZIP (not a fixed list).
       const det = AREAS.find(a=>a.detected);
-      if(det){ const here = PROVIDERS.filter(p=>p.type==="area" && matchLineup(p.name, d.providers)).map(p=>p.name);
-        if(here.length){ det.providers = here; buildAreas(); render(); } }
-      const want = [...new Set([...myProviders, ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
+      const here = localProviders(d.providers);
+      if(here.length){ localArea={zip,names:here}; try{localStorage.setItem('gdr_local',JSON.stringify(localArea));}catch(e){}
+        if(det) det.providers = here; buildOpts(); buildAreas(); render(); }
+      const want = [...new Set([...myAreaProviders(), ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
       // Only the providers you picked can use up a TV listings lookup; the others show if already saved.
       for(const p of want){
         if(channelData[p]) continue;
@@ -469,7 +482,7 @@
     const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
     det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
     if(wasOn){ currentArea=det; saveSettings(); }
-    buildAreas(); render();
+    buildOpts(); buildAreas(); render();
   }
   // Fallback when the phone won't share GPS (permission off, or it times out): a rough city and ZIP
   // from your internet address. Less exact, but it still moves you when you travel.
@@ -500,11 +513,12 @@
   function tagFor(w){ if(!w.stream) return "free"; return myStreaming.includes(w.s)?"incl":"sub"; }
   function freeForYou(g){ return g.watch.some(w=>tagFor(w)!=="sub"); }
   function myPortable(){ return myProviders.filter(p=>ptype(p)==="portable"); }
-  function myAreaProviders(){ return myProviders.filter(p=>ptype(p)==="area"); }
+  // Your cable & satellite picks that serve the place you're in (your home picks wait until you're back).
+  function myAreaProviders(){ const here=currentArea.detected?localNames():null; return myProviders.filter(p=>ptype(p)==="area" && (!here||here.includes(p))); }
   function inlineHint(net){
     for(const p of myAreaProviders()){ const c=findChannel(channelData[p], net); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; }
     if(!PROV_CH[net]) return "";
-    const ab=currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
+    const ab=demoMode && currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
     if(ab) return `Ch ${PROV_CH[net][ab]} · ${ab.split(' ')[0]}`;
     const port=myPortable().find(p=>PROV_CH[net][p]==="inc");
     if(port) return `on ${port}`;
@@ -599,9 +613,9 @@
         const provs=[...new Set([...myAreaProviders(), ...currentArea.providers])].filter(p=>ptype(p)==="area");
         provs.sort((a,b)=>(myProviders.includes(b)?1:0)-(myProviders.includes(a)?1:0));
         const rows=provs.map(p=>{const mine=myProviders.includes(p);
-          const real=findChannel(channelData[p], w.s); const c = real!=null ? real : (PROV_CH[w.s][p]||"no");
+          const real=findChannel(channelData[p], w.s); const c = real!=null ? real : (demoMode && PROV_CH[w.s][p])||"no";   // PROV_CH cable numbers are samples
           const disp = real!=null ? `<span class="ch">Ch ${real}</span>`
-            : c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>—</small></span>`:`<span class="ch">Ch ${c}</span>`;
+            : c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>${mine||demoMode?'—':'Pick it in Settings'}</small></span>`:`<span class="ch">Ch ${c}</span>`;
           return `<div class="prov ${mine?'mine':''}"><div class="pn">${p}${mine?'<span class="mineflag">Yours</span>':''}</div>${disp}</div>`;}).join("");
         html+=`<div class="netblock"><div class="nethead"><div class="netlogo">${w.s}</div><div class="netname">${w.s}<small class="freenote">Free over your TV provider</small></div></div>${rows}</div>`;
       });
@@ -653,7 +667,9 @@
 
   function optHTML(name,on){return `<div class="opt ${on?'on':''}" data-opt="${name}"><span class="ck">✓</span>${name}</div>`;}
   function buildOpts(){
-    document.getElementById('provArea').innerHTML=PROVIDERS.filter(p=>p.type==="area").map(p=>optHTML(p.name,myProviders.includes(p.name))).join("");
+    const here=localNames(), det=AREAS.find(a=>a.detected);
+    document.getElementById('provHint').textContent=here&&det?`Serving ${det.name.split(',')[0]}. This list changes when you travel, and your picks at home are kept.`:'Tied to a location. We swap channels automatically when you travel.';
+    document.getElementById('provArea').innerHTML=(here||PROVIDERS.filter(p=>p.type==="area").map(p=>p.name)).map(n=>optHTML(n,myProviders.includes(n))).join("");
     document.getElementById('provPort').innerHTML=PROVIDERS.filter(p=>p.type==="portable").map(p=>optHTML(p.name,myProviders.includes(p.name))).join("");
     document.querySelectorAll('#provArea .opt,#provPort .opt').forEach(o=>o.onclick=()=>{const p=o.dataset.opt;
       if(myProviders.includes(p))myProviders=myProviders.filter(x=>x!==p);else myProviders.push(p);
@@ -743,8 +759,11 @@
   const levelchip=document.getElementById('levelchip'), levelwrap=document.getElementById('levelwrap');
   // (older versions could save 'scholastic', which is now a coming-soon item in Settings)
   let curLevel=(()=>{ try{ const v=localStorage.getItem('gdr_level'); return LVLN[v]?v:'pro'; }catch(e){ return 'pro'; } })();
-  // The sport the app opens on (Settings → Default sport); hockey until one is picked.
-  let curSport=(()=>{ try{ return localStorage.getItem('gdr_sport')||'hockey'; }catch(e){ return 'hockey'; } })();
+  // The sport the app opens on (Settings → Default sport). College and Pro each keep their own; hockey until one is picked.
+  try{ const old=localStorage.getItem('gdr_sport');   // older versions saved one sport for both
+    if(old){ if(!localStorage.getItem('gdr_sport_'+curLevel)) localStorage.setItem('gdr_sport_'+curLevel,old); localStorage.removeItem('gdr_sport'); } }catch(e){}
+  const savedSport=level=>{ try{ return localStorage.getItem('gdr_sport_'+level); }catch(e){ return null; } };
+  let curSport=savedSport(curLevel)||'hockey';
   // College football: every FBS game, the Top 25, one conference, or FCS (Settings → College football).
   // g = the feed's group: 80 FBS, 81 FCS, else a conference.
   const CF_PICKS=[
@@ -781,19 +800,20 @@
     document.querySelectorAll('#levelDefault button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
     if(levelchip)levelchip.innerHTML=LVLN[v]+' <span style="opacity:.75;font-size:11px">▾</span>';
     if(save){ try{localStorage.setItem('gdr_level',v);}catch(e){} }
-    curSport=sportInfo(curSport,curLevel).sp; buildChips(); buildDefaultPicks();
+    curSport=sportInfo(savedSport(v)||curSport,curLevel).sp; buildChips(); buildDefaultPicks();
     applySportLevel();
   }
   function buildDefaultPicks(){
     const sd=document.getElementById('sportDefault'), cf=document.getElementById('cfPick'); if(!sd||!cf) return;
-    let saved=null; try{ saved=localStorage.getItem('gdr_sport'); }catch(e){}
+    const saved=savedSport(curLevel);
+    document.getElementById('sportHint').textContent=`Which sport opens first for ${curLevel==='pro'?'Professional':'Collegiate'}. Each level keeps its own.`;
     const seen=new Set();
     sd.innerHTML=sportsFor(curLevel).filter(x=>!seen.has(x.sp)&&seen.add(x.sp))
       .map(x=>`<option value="${x.sp}"${x.sp===(saved||curSport)?' selected':''}>${x.e} ${chipName(x)}</option>`).join('');
     cf.innerHTML=CF_PICKS.map(c=>`<option value="${c.v}"${c.v===cfPick?' selected':''}>${c.l}</option>`).join('');
   }
   document.getElementById('sportDefault').onchange=e=>{ const v=e.target.value;
-    try{localStorage.setItem('gdr_sport',v);}catch(e){}
+    try{localStorage.setItem('gdr_sport_'+curLevel,v);}catch(e){}
     curSport=v; buildChips(); applySportLevel(); };
   document.getElementById('cfPick').onchange=e=>{ cfPick=e.target.value;
     try{localStorage.setItem('gdr_cf',cfPick);}catch(e){}
