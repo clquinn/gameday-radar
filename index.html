@@ -810,6 +810,8 @@
       if(view()!==asked) return; // user switched sport/level/day meanwhile; ignore this late reply
       const byId = new Map();
       results.forEach(data=>(data.games||[]).forEach(g=>{ const k=g.lg+':'+g.id, s=byLg[g.lg]; if(s && g.id!=null && !byId.has(k)){ g._sport=s.sp; g._sportLbl=s.lbl; g._emoji=s.e; byId.set(k,g); } }));
+      // The feed sometimes spells networks "Fox" or "Espn"; use the app's names so channel numbers match.
+      byId.forEach(g=>{ if(Array.isArray(g.watch)) g.watch=g.watch.map(w=>{ const u=String(w.s||'').toUpperCase(); return !w.stream && BROADCAST.includes(u) ? {...w, s:u} : w; }); });
       liveGames = [...byId.values()].map(g=>{ const t=g.startDay?{time:'All day',ap:''}:g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
       updatePips();
       if(!demoMode){ applyDemo(); render(); }
