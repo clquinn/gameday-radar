@@ -44,6 +44,7 @@
 ["560451000231","Natrona County High School","Casper","82601","Natrona",42.8417,-106.3298,1807,"public"],
 ["560483000263","Newcastle High School","Newcastle","82701","Weston",43.8505,-104.2094,237,"public"],
 ["560423000214","Niobrara County High School","Lusk","82225","Niobrara",42.7592,-104.4601,314,"public"],
+["A9504585","Normative Services","Sheridan","82801","Sheridan",44.7786,-107.0178,48,"private"],
 ["560412000210","Pine Bluffs Jr & Sr High School","Pine Bluffs","82082","Laramie",41.1793,-104.0646,123,"public"],
 ["560486000267","Pinedale High School","Pinedale","82941","Sublette",42.8706,-109.8598,320,"public"],
 ["560198000574","PODER Academy Secondary School","Cheyenne","82001","Laramie",41.1429,-104.8076,42,"public"],
@@ -71,5 +72,6 @@
 ["560283000544","Wind River High School","Pavillion","82523","Fremont",43.2462,-108.685,115,"public"],
 ["560624000343","Worland High School","Worland","82401","Washakie",44.0092,-107.9447,405,"public"],
 ["560147000429","Wright Jr. & Sr. High School","Wright","82732","Campbell",43.7562,-105.4917,130,"public"],
-["560445000441","Wyoming Indian High School","Ethete","82520","Fremont",43.0133,-108.772,204,"public"]
+["560445000441","Wyoming Indian High School","Ethete","82520","Fremont",43.0133,-108.772,204,"public"],
+["A1102423","Youth Emergency Services","Gillette","82716","Campbell",44.3057,-105.4902,37,"private"]
 ]
