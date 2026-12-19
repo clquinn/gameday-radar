@@ -66,6 +66,7 @@ const LEAGUE_GROUPS = {
 const STREAMING = [
   "ESPN+", "Peacock", "Paramount+", "Max", "Fubo", "Sling", "Prime Video",
   "Amazon", "Apple TV", "NFL+", "NBA League Pass", "MLB.TV", "ESPN Deportes+",
+  "Netflix", "Disney+", "FloSports", "ESPN Unlmtd",
 ];
 function isStreaming(name) {
   const n = (name || "").toLowerCase();

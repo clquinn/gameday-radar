@@ -176,7 +176,7 @@
   .streamrow{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;margin-bottom:9px;}
   .streamrow.mine{border-color:var(--success);background:var(--success-bg);}
   .streamrow .s{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;}
-  .watchbtn{border:0;background:var(--primary);color:var(--primary-fg);font:inherit;font-weight:700;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer;} .watchbtn.ghost{background:var(--muted);color:var(--fg-muted);border:1px solid var(--border);}
+  .watchbtn{border:0;background:var(--primary);color:var(--primary-fg);font:inherit;font-weight:700;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer;text-decoration:none;flex:none;} .watchbtn.ghost{background:var(--muted);color:var(--fg-muted);border:1px solid var(--border);}
 
   .placerow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 13px;margin-bottom:9px;cursor:pointer;} .placerow.on{border-color:var(--success);background:var(--success-bg);}
   .placerow .pico{width:38px;height:38px;border-radius:10px;background:var(--muted);display:grid;place-items:center;font-size:17px;}
@@ -337,6 +337,37 @@
     ESPN:{Spectrum:"300",Cox:"1313","AT&T U-verse":"1300",Xfinity:"33","DirecTV Satellite":"206","DirecTV Stream":"inc","YouTube TV":"inc",Fubo:"inc","Sling TV":"inc"},
   };
   const BROADCAST=Object.keys(PROV_CH);
+  // Where the Watch and Get buttons go. On a phone, these links open the service's app when it's installed;
+  // otherwise its website, where you're already signed in or can sign in.
+  // watch = people who have it, get = people who don't (put an affiliate link here once approved).
+  const ESPN_LINKS={watch:'https://www.espn.com/watch/',get:'https://plus.espn.com/'};
+  const SERVICES={
+    'YouTube TV':{watch:'https://tv.youtube.com/',get:'https://tv.youtube.com/welcome/'},
+    'Fubo':{watch:'https://www.fubo.tv/signin',get:'https://www.fubo.tv/'},
+    'Sling TV':{watch:'https://watch.sling.com/',get:'https://www.sling.com/'},
+    'DirecTV Stream':{watch:'https://stream.directv.com/',get:'https://www.directv.com/stream/'},
+    'ESPN App':ESPN_LINKS,'ESPN+':ESPN_LINKS,'ESPN Unlmtd':ESPN_LINKS,'SECN+':ESPN_LINKS,'ACCNX':ESPN_LINKS,
+    'Peacock':{watch:'https://www.peacocktv.com/watch/home',get:'https://www.peacocktv.com/'},
+    'Paramount+':{watch:'https://www.paramountplus.com/'},
+    'Prime Video':{watch:'https://www.primevideo.com/'},
+    'NFL+':{watch:'https://www.nfl.com/plus/'},
+    'Netflix':{watch:'https://www.netflix.com/'},
+    'Disney+':{watch:'https://www.disneyplus.com/'},
+    'HBO Max':{watch:'https://www.hbomax.com/'},
+    'Apple TV':{watch:'https://tv.apple.com/'},
+    'NBA League Pass':{watch:'https://www.nba.com/watch/league-pass-stream'},
+    'MLB.TV':{watch:'https://www.mlb.com/live-stream-games',get:'https://www.mlb.com/tv'},
+    'B1G+':{watch:'https://www.bigtenplus.com/'},
+    'NWSL+':{watch:'https://plus.nwslsoccer.com/'},
+    'FloSports':{watch:'https://www.flosports.tv/'},
+    'YouTube':{watch:'https://www.youtube.com/'},
+  };
+  // A Watch or Get button, or nothing when there's no link for that service (so no button does nothing).
+  function watchBtn(name, have){
+    const s=SERVICES[String(name).replace(/ \(.*\)$/,'')]; if(!s) return '';
+    const label=have?'Watch':'Get';
+    return `<a class="watchbtn${have?'':' ghost'}" href="${(!have&&s.get)||s.watch}" target="_blank" rel="noopener" aria-label="${label} ${name}">${label}</a>`;
+  }
   const ALL_STREAMING=["Paramount+","Peacock","ESPN+","NFL+","Prime Video"];
 
   const AREAS=[
@@ -604,7 +635,7 @@
     const myPortHere=myPortable().filter(p=>bcast.some(w=>PROV_CH[w.s][p]==="inc"));
     if(myPortHere.length){
       html+=`<div class="portnote">📱<div><b>${myPortHere.join(", ")}</b> carries this game — and it's the <b>same channel everywhere you go</b>, so this one doesn't change when you travel.</div></div>`;
-      html+=`<div class="sect"><h3>📱 Your streaming TV — travels with you</h3>`+myPortHere.map(p=>`<div class="streamrow mine"><div class="s">${p} <span class="tag incl">Yours · free</span></div><button class="watchbtn">Watch</button></div>`).join('')+`</div>`;
+      html+=`<div class="sect"><h3>📱 Your streaming TV — travels with you</h3>`+myPortHere.map(p=>`<div class="streamrow mine"><div class="s">${p} <span class="tag incl">Yours · free</span></div>${watchBtn(p,true)}</div>`).join('')+`</div>`;
     }
 
     if(bcast.length){
@@ -628,7 +659,7 @@
         // real channel number on the user's own providers, if we have it
         const hits=myProviders.map(p=>{const c=findChannel(channelData[p], w.s); return c!=null?`${p.split(' ')[0]} ch ${c}`:null;}).filter(Boolean);
         const sub = hits.length ? hits.join(" · ") : "Free over your TV provider";
-        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag free">Free</span><small class="freenote" style="display:block;margin-top:2px">${sub}</small></div><button class="watchbtn">Watch</button></div>`;
+        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag free">Free</span><small class="freenote" style="display:block;margin-top:2px">${sub}</small></div>${watchBtn(w.s,true)}</div>`;
       });
       html+=`</div>`;
     }
@@ -636,8 +667,8 @@
     html+=`<div class="sect"><h3>Streaming apps</h3>`;
     const sl=[...stream];bcast.forEach(w=>{if(w.s==="ESPN")sl.push({s:"ESPN App",stream:1});});
     if(!sl.length) html+=`<div class="streamrow"><div class="s" style="color:var(--fg-subtle)">No streaming app listed</div></div>`;
-    sl.forEach(w=>{const owned=myStreaming.includes(w.s);
-      html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${owned?'incl':'sub'}">${owned?'Yours':'Subscription'}</span></div><button class="watchbtn ${owned?'':'ghost'}">${owned?'Watch':'Get'}</button></div>`;});
+    sl.forEach(w=>{const owned=myStreaming.includes(w.s.replace(/ \(.*\)$/,''));
+      html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${owned?'incl':'sub'}">${owned?'Yours':'Subscription'}</span></div>${watchBtn(w.s,owned)}</div>`;});
     html+=`</div>`;
     document.getElementById('detailBody').innerHTML=html;
     document.querySelectorAll('#detailBody [data-team]').forEach(el=>el.onclick=()=>{
