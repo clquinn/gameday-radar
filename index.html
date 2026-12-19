@@ -148,7 +148,7 @@
   .chip .num{font-size:10px;color:var(--fg-subtle);font-weight:700;}
   .tag{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:5px;}
   .tag.free,.tag.incl{color:var(--success);background:var(--success-bg);border:1px solid var(--success);}
-  .tag.sub{color:var(--fg-subtle);background:var(--bg);border:1px solid var(--border);}
+  .tag.sub,.tag.tv{color:var(--fg-subtle);background:var(--bg);border:1px solid var(--border);}
   .blackout{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:11.5px;font-weight:600;color:var(--warning);background:var(--warning-bg);border:1px solid rgba(250,211,51,.4);border-radius:9px;padding:7px 10px;}
   .hidden{display:none !important;}
   .evt{flex:1;display:flex;align-items:center;gap:12px;min-width:0;} .evt .ee{font-size:26px;flex:0 0 auto;}
@@ -176,6 +176,9 @@
   .streamrow{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;margin-bottom:9px;}
   .streamrow.mine{border-color:var(--success);background:var(--success-bg);}
   .streamrow .s{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;}
+  .pickcard{display:flex;align-items:center;gap:12px;margin:10px 12px 14px;padding:14px;border:1px solid var(--primary);border-radius:14px;background:var(--card);}
+  .pickcard>div{flex:1;min-width:0;} .pickcard b{display:block;font-size:15px;} .pickcard small{display:block;margin-top:2px;font-size:13px;color:var(--fg-muted);}
+  .pickx{border:0;background:none;color:var(--fg-muted);font-size:16px;width:32px;height:32px;cursor:pointer;flex:none;}
   .watchbtn{border:0;background:var(--primary);color:var(--primary-fg);font:inherit;font-weight:700;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer;text-decoration:none;flex:none;} .watchbtn.ghost{background:var(--muted);color:var(--fg-muted);border:1px solid var(--border);}
 
   .placerow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 13px;margin-bottom:9px;cursor:pointer;} .placerow.on{border-color:var(--success);background:var(--success-bg);}
@@ -229,6 +232,7 @@
       <div class="toggle" id="teamsToggle"><div class="sw"></div><div class="lab">My teams</div></div>
       <div class="toggle" id="allToggle"><div class="sw"></div><div class="lab">All games</div></div>
     </div>
+    <div class="pickcard hidden" id="pickCard"><div><b>What TV do you have?</b><small>Pick your services to see your channel numbers and what’s included for you.</small></div><button class="watchbtn" id="pickGo">Pick</button><button class="pickx" id="pickNo" aria-label="Not now">✕</button></div>
     <div class="count" id="count"></div>
     <div class="list" id="list"></div>
     <div class="foot">Showing real games from the live feed. Turn on Demo mode in Settings ⚙ to preview sample live scores.</div>
@@ -240,7 +244,7 @@
     <div class="phead"><div class="back" data-close>‹</div><div class="pt">Your location</div></div>
     <div class="pbody">
       <div class="sect"><h3>Detected — you're here now</h3><div id="detected"></div></div>
-      <div class="sect"><h3>Saved places</h3><div id="places"></div><div class="addrow">＋ Add a place</div></div>
+      <div class="sect" id="savedPlaces"><h3>Saved places</h3><div id="places"></div></div>
       <div style="color:var(--fg-subtle);font-size:11.5px;line-height:1.5">Cable &amp; satellite channels auto-switch to wherever you are. Your streaming services stay the same everywhere.</div>
     </div>
   </div>
@@ -383,14 +387,16 @@
   const ALL_STREAMING=["Paramount+","Peacock","ESPN+","NFL+","Prime Video"];
 
   const AREAS=[
-    {name:"Dallas, TX",label:"Home",detected:true,providers:["Spectrum","AT&T U-verse","Xfinity","DirecTV Satellite"]},
+    {name:"Your area",label:"Home",detected:true,providers:["Spectrum","AT&T U-verse","Xfinity","DirecTV Satellite"]},
+    // sample saved places, only for the owner until people can save their own
+    ...((()=>{ try{ return localStorage.getItem('gdr_owner')==='1'; }catch(e){ return false; } })()?[
     {name:"Los Alamitos, CA",label:"Mom's",providers:["Spectrum","Cox","DirecTV Satellite"]},
-    {name:"Rancho Santa Margarita, CA",label:"Saved",providers:["Cox","DirecTV Satellite"]},
+    {name:"Rancho Santa Margarita, CA",label:"Saved",providers:["Cox","DirecTV Satellite"]}]:[]),
   ];
   const _ls=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
   try{ const gc=localStorage.getItem('gdr_geo'); if(gc) AREAS[0].name=gc; }catch(e){}   // last detected city
-  let myProviders=_ls('gdr_prov',["Cox","YouTube TV"]);   // area-bound (cable) + portable (streaming TV)
-  let myStreaming=_ls('gdr_stream',["Peacock"]);
+  let myProviders=_ls('gdr_prov',[]);   // area-bound (cable) + portable (streaming TV)
+  let myStreaming=_ls('gdr_stream',[]);   // new people start with nothing picked
   let myTeams=_ls('gdr_teams',[]);   // followed team abbreviations — every game they play shows under My teams
   let allMode=!!_ls('gdr_all',false);   // show every sport in one scroll, with a banner per sport
   // Every sport the app shows, per level, in display order. "-w" marks the women's version of a sport.
@@ -550,11 +556,23 @@
       }catch(e){ locateByNetwork(); }
     }, ()=>locateByNetwork(), {timeout:15000, maximumAge:60000});
   }
-  function saveSettings(){ try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
+  // New people get a nudge to pick their TV services; it goes away once they pick one or close it.
+  function showPickCard(){ let no=false; try{ no=localStorage.getItem('gdr_nopick')==='1'; }catch(e){}
+    document.getElementById('pickCard').classList.toggle('hidden', no||myProviders.length>0||myStreaming.length>0); }
+  document.getElementById('pickGo').onclick=()=>{ const p=document.getElementById('settings'); document.getElementById('gear').click();
+    const l=document.getElementById('provArea').closest('.field'); p.scrollTop+=l.getBoundingClientRect().top-p.querySelector('.phead').getBoundingClientRect().bottom-16; };
+  document.getElementById('pickNo').onclick=()=>{ try{ localStorage.setItem('gdr_nopick','1'); }catch(e){} showPickCard(); };
+  showPickCard();
+  function saveSettings(){ showPickCard();  try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
 
-  const tagText={free:"Free",incl:"Included",sub:"Subscription"};
-  function tagFor(w){ if(!w.stream) return "free"; return myStreaming.includes(w.s)?"incl":"sub"; }
-  function freeForYou(g){ return g.watch.some(w=>tagFor(w)!=="sub"); }
+  const tagText={free:"Free",incl:"Included",sub:"Subscription",tv:"TV service"};
+  // Local stations are free with an antenna; everything else on TV needs a service that carries it.
+  const OVER_AIR=new Set(['ABC','CBS','FOX','NBC','CW','THECW','ION','PBS','YOUTUBE']);
+  function tagFor(w){
+    if(w.stream) return myStreaming.includes(w.s.replace(/ \(.*\)$/,''))?"incl":"sub";
+    if(demoMode || OVER_AIR.has(netKey(w.s)) || /^[KW][A-Z]{2,3}(-|$)/.test(w.s)) return "free";
+    return myAreaProviders().length || myPortable().some(p=>carries(p,w.s)===true) ? "free" : "tv"; }
+  function freeForYou(g){ return g.watch.some(w=>["free","incl"].includes(tagFor(w))); }
   function myPortable(){ return myProviders.filter(p=>ptype(p)==="portable"); }
   // Your cable & satellite picks that serve the place you're in (your home picks wait until you're back).
   function myAreaProviders(){ const here=currentArea.detected?localNames():null; return myProviders.filter(p=>ptype(p)==="area" && (!here||here.includes(p))); }
@@ -659,7 +677,7 @@
           const disp = real!=null ? `<span class="ch">Ch ${real}</span>`
             : c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>${mine||demoMode?'—':'Pick it in Settings'}</small></span>`:`<span class="ch">Ch ${c}</span>`;
           return `<div class="prov ${mine?'mine':''}"><div class="pn">${p}${mine?'<span class="mineflag">Yours</span>':''}</div>${disp}</div>`;}).join("");
-        html+=`<div class="netblock"><div class="nethead"><div class="netlogo">${w.s}</div><div class="netname">${w.s}<small class="freenote">Free over your TV provider</small></div></div>${rows}</div>`;
+        html+=`<div class="netblock"><div class="nethead"><div class="netlogo">${w.s}</div><div class="netname">${w.s}<small class="freenote">${OVER_AIR.has(netKey(w.s))?'Free with an antenna, or on your TV provider':tagFor(w)==='free'?'Included with your TV service':'Needs a TV service'}</small></div></div>${rows}</div>`;
       });
       html+=`</div>`;
     }
@@ -669,8 +687,8 @@
       other.forEach(w=>{
         // real channel number on the user's own providers, if we have it
         const hits=myProviders.map(p=>{const c=findChannel(channelData[p], w.s); return c!=null?`${p.split(' ')[0]} ch ${c}`:null;}).filter(Boolean);
-        const sub = hits.length ? hits.join(" · ") : "Free over your TV provider";
-        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag free">Free</span><small class="freenote" style="display:block;margin-top:2px">${sub}</small></div>${watchBtn(w.s,true)}</div>`;
+        const sub = hits.length ? hits.join(" · ") : w.s==='YouTube' ? "Free to watch on YouTube" : tagFor(w)==='free' ? "Check your TV provider for the channel" : "Needs a TV service";
+        html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${tagFor(w)}">${tagText[tagFor(w)]}</span><small class="freenote" style="display:block;margin-top:2px">${sub}</small></div>${watchBtn(w.s,true)}</div>`;
       });
       html+=`</div>`;
     }
@@ -891,6 +909,8 @@
   // Demo mode is only for the owner: signing in at /admin sets gdr_owner in this browser, signing out clears it.
   const isOwner = (()=>{ try{ return localStorage.getItem('gdr_owner')==='1'; }catch(e){ return false; } })();
   document.getElementById('demoField').classList.toggle('hidden', !isOwner);
+  document.getElementById('savedPlaces').classList.toggle('hidden', AREAS.length<2);
+  if(!isOwner) document.querySelector('.foot').textContent='Showing real games from the live feed.';
   let demoMode = isOwner && (()=>{ try{ return localStorage.getItem('gdr_demo')==='1'; }catch(e){ return false; } })();
   DEMO_GAMES.forEach(g=>{ if(g.status==='live'&&g._sec!=null){ g.demo=true; g.seed={a:g.score.a,b:g.score.b,per:g._per,sec:g._sec}; } });
   function applyDemo(){
