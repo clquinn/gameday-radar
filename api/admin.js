@@ -6,7 +6,7 @@
 //
 // Vercel env vars:
 //   ADMIN_PASSWORD           the owner's password (required; set it in Vercel, never in code)
-//   TVMEDIA_MONTHLY_LIMIT    TV Media lookups included per month (default 100)
+//   TVMEDIA_MONTHLY_LIMIT    TV Media lookups included per month (default 50)
 import crypto from "node:crypto";
 
 const SB_URL = "https://vnsfoasqtpwlvopxqxlm.supabase.co";
@@ -55,7 +55,7 @@ async function stats() {
   const [areas, lineups] = await Promise.all([rows("gd_tv_area", "refreshed_at"), rows("gd_tv_lineup", "refreshed_at")]);
   const inMonth = (list) => list.filter((x) => x.refreshed_at && new Date(x.refreshed_at) >= monthStart).length;
   const all = [...areas, ...lineups].map((x) => x.refreshed_at).filter(Boolean).sort();
-  const limit = Number(process.env.TVMEDIA_MONTHLY_LIMIT) || 100;
+  const limit = Number(process.env.TVMEDIA_MONTHLY_LIMIT) || 50;
   const used = inMonth(areas) + inMonth(lineups);
   const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   return {
