@@ -402,6 +402,13 @@
     const norm = s => (s||"").toLowerCase();
     return providers.find(p => tokens.some(t => norm(p.providerName).includes(t)));
   }
+  // Stations the big four networks own in the largest markets (call letters only).
+  const OWNED={
+    FOX:['KTTV','WNYW','WFLD','KDFW','WTXF','KRIV','WTTG','WAGA','KSAZ','KMSP','WJBK','WOFL','WTVT','KTVU','WFXT','KCPQ','WITI','WJZY','KTBC','WHBQ','KUTP'],
+    ABC:['WABC','KABC','WLS','WPVI','KGO','KTRK','WTVD','KFSN','WFAA'],
+    CBS:['WCBS','KCBS','WBBM','KYW','KPIX','KTVT','WBZ','WWJ','WJZ','KCNC','WFOR','KOVR','KDKA','WCCO','WUSA','KMOV','WTOG'],
+    NBC:['WNBC','KNBC','WMAQ','WCAU','KNTV','KXAS','WRC','WTVJ','KNSD','WVIT','WBTS','KTVK'],
+  };
   // Find a game network's real channel number in a provider's channel map.
   function findChannel(chMap, net){
     if(!chMap) return null;
@@ -410,6 +417,9 @@
     for(const suf of ['-HD','HD','-TV','-DT']){ if(chMap[N+suf]!=null) return chMap[N+suf]; }
     // key whose base (strip trailing -HD/-TV/-DT/digits) equals the network
     for(const k of Object.keys(chMap)){ if(k.replace(/[-\s]?(HD|TV|DT|SD)?\d*$/,'')===N) return chMap[k]; }
+    // network-owned local stations whose call letters don't spell the network (e.g. FOX in LA is KTTV)
+    const own=OWNED[N];
+    if(own){ for(const k of Object.keys(chMap)){ const base=k.split(/[-\s]/)[0].replace(/HD$/,''); if(own.includes(base) && !/\d$/.test(k)) return chMap[k]; } }
     // local broadcast affiliate: K/W + network, e.g. KABC-TV, KCBS-TV, KNBC
     if(['ABC','CBS','NBC','FOX','CW','PBS'].includes(N)){
       for(const k of Object.keys(chMap)){ if(/^[KW]/.test(k) && k.replace(/[^A-Z]/g,'').includes(N)) return chMap[k]; }
