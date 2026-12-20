@@ -776,7 +776,11 @@
   }
 
   document.getElementById('gear').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('settings');p.scrollTop=0;p.classList.add('open');};
-  document.getElementById('refresh').onclick=()=>{const r=document.getElementById('refresh');r.style.transition='transform .6s ease';r.style.transform='rotate(360deg)';setTimeout(()=>{r.style.transition='';r.style.transform='';},620);render();};
+  // Refresh: pull the latest scores and games right now (they also update on their own every minute).
+  document.getElementById('refresh').onclick=async()=>{const r=document.getElementById('refresh'); if(r.dataset.busy) return; r.dataset.busy='1';
+    r.style.transition='transform .6s ease';r.style.transform='rotate(360deg)';
+    try{ if(demoMode) render(); else await fetchLive(); }catch(e){}
+    setTimeout(()=>{r.style.transition='';r.style.transform='';delete r.dataset.busy;},620);};
   document.getElementById('areaBtn').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('areas');p.scrollTop=0;p.classList.add('open');};
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.panel').classList.remove('open'));
 
