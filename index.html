@@ -37,6 +37,12 @@
   body{display:flex;justify-content:center;}
   .phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);position:relative;overflow:hidden;box-shadow:0 0 0 1px var(--border);}
   .scroll{height:100dvh;overflow-y:auto;overflow-x:hidden;padding-bottom:28px;}
+  /* Slim scroll bar that matches the theme, instead of the browser's wide grey one (desktop) */
+  .scroll,.panel,.dlg{scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+  .scroll::-webkit-scrollbar,.panel::-webkit-scrollbar,.dlg::-webkit-scrollbar{width:6px;}
+  .scroll::-webkit-scrollbar-track,.panel::-webkit-scrollbar-track,.dlg::-webkit-scrollbar-track{background:transparent;}
+  .scroll::-webkit-scrollbar-thumb,.panel::-webkit-scrollbar-thumb,.dlg::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px;}
+  .scroll::-webkit-scrollbar-thumb:hover,.panel::-webkit-scrollbar-thumb:hover{background:var(--fg-subtle);}
 
   .top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--border);backdrop-filter:blur(6px);}
   .brand{display:flex;align-items:center;justify-content:space-between;}
