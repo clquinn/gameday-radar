@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <title>GameDay Radar — What's On Today</title>
 <style>
+  .hint a{color:var(--primary);}
   :root{
     --bg:#0b0f14; --card:#121821; --card2:#161d28; --muted:#1a2230; --border:#2a3441;
     --fg:#e6edf3; --fg-muted:#a3b0bd; --fg-subtle:#8592a0;
@@ -290,7 +291,7 @@
         <div class="hint" id="sportHint">Which sport the app opens on.</div>
         <select class="pick" id="sportDefault" aria-label="Default sport"></select></div>
       <div class="field"><label>College football</label>
-        <div class="hint">Which college football games to show: every FBS game, just the Top 25, one conference, or the smaller FCS schools.</div>
+        <div class="hint">A busy Saturday can have 60+ FBS games. Pick the Top 25 or your conference to keep the list short, or FCS for the smaller schools. <a href="/support#college-football">What's in this list?</a></div>
         <select class="pick" id="cfPick" aria-label="College football games"></select></div>
       <div class="field"><label>Men’s and women’s sports</label>
         <div class="hint">Which sports to show. Racing and UFC are open to both, so they always appear.</div>
@@ -889,7 +890,7 @@
   // College football: every FBS game, the Top 25, one conference, or FCS (Settings → College football).
   // g = the feed's group: 80 FBS, 81 FCS, else a conference.
   const CF_PICKS=[
-    {v:'all',l:'All FBS games',g:'80'},{v:'top25',l:'Top 25 only',g:'80'},
+    {v:'all',l:'All FBS games (big schools)',g:'80'},{v:'top25',l:'Top 25 only',g:'80'},
     {v:'sec',l:'SEC',g:'8'},{v:'b10',l:'Big Ten',g:'5'},{v:'acc',l:'ACC',g:'1'},{v:'b12',l:'Big 12',g:'4'},
     {v:'aac',l:'American',g:'151'},{v:'mw',l:'Mountain West',g:'17'},{v:'sbc',l:'Sun Belt',g:'37'},{v:'mac',l:'MAC',g:'15'},
     {v:'cusa',l:'Conference USA',g:'12'},{v:'pac12',l:'Pac-12',g:'9'},{v:'ind',l:'Independents (Notre Dame and others)',g:'18'},
