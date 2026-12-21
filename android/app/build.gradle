@@ -14,7 +14,7 @@ android {
         targetSdk 36
         versionCode((System.getenv("GDR_VERSION_CODE") ?: "1").toInteger())   // the build number: always goes up, as Google Play requires
         versionName "1.0.0"
-        buildConfigField "String", "SITE", '"https://gameday-radar.vercel.app/"'
+        buildConfigField "String", "SITE", '"https://www.gamedayradarapp.com/"'
     }
     buildFeatures { buildConfig true }
     compileOptions {
