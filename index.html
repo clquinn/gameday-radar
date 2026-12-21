@@ -188,6 +188,9 @@
   .watchbtn{border:0;background:var(--primary);color:var(--primary-fg);font:inherit;font-weight:700;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer;text-decoration:none;flex:none;} .watchbtn.ghost{background:var(--muted);color:var(--fg-muted);border:1px solid var(--border);}
 
   .placerow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 13px;margin-bottom:9px;cursor:pointer;} .placerow.on{border-color:var(--success);background:var(--success-bg);}
+  .placerow .unpin{background:none;border:0;color:var(--fg-subtle);font-size:15px;padding:4px 2px 4px 8px;cursor:pointer;}
+  .pinbtn{width:100%;margin:-1px 0 4px;background:none;border:1px dashed var(--primary);color:var(--primary);border-radius:12px;padding:11px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;}
+  .noplaces{color:var(--fg-subtle);font-size:12.5px;line-height:1.5;padding:4px 2px 12px;}
   .placerow .pico{width:38px;height:38px;border-radius:10px;background:var(--muted);display:grid;place-items:center;font-size:17px;}
   .placerow .ptxt{flex:1;} .placerow .ptxt b{font-size:14px;font-weight:700;display:block;} .placerow .ptxt small{color:var(--fg-subtle);font-size:11.5px;}
   .placerow .ptag{font-size:9.5px;font-weight:800;text-transform:uppercase;color:var(--primary);border:1px solid var(--primary);border-radius:5px;padding:2px 6px;} .placerow .chk{color:var(--success);font-size:18px;}
@@ -258,7 +261,7 @@
     <div class="pbody">
       <div class="sect"><h3>Detected — you're here now</h3><div id="detected"></div></div>
       <div class="sect" id="savedPlaces"><h3>Saved places</h3><div id="places"></div></div>
-      <div style="color:var(--fg-subtle);font-size:11.5px;line-height:1.5">Cable &amp; satellite channels auto-switch to wherever you are. Your streaming services stay the same everywhere.</div>
+      <div style="color:var(--fg-subtle);font-size:11.5px;line-height:1.5">We check where you are every 10 minutes and switch to the city you're in, with the cable &amp; satellite companies that serve it. Save a place to look up its channels any time. Your streaming services stay the same everywhere.</div>
     </div>
   </div>
 
@@ -419,11 +422,11 @@
 
   const AREAS=[
     {name:"Your area",label:"Home",detected:true,providers:["Spectrum","AT&T U-verse","Xfinity","DirecTV Satellite"]},
-    // sample saved places, only for the owner until people can save their own
-    ...((()=>{ try{ return localStorage.getItem('gdr_owner')==='1'; }catch(e){ return false; } })()?[
-    {name:"Los Alamitos, CA",label:"Mom's",providers:["Spectrum","Cox","DirecTV Satellite"]},
-    {name:"Rancho Santa Margarita, CA",label:"Saved",providers:["Cox","DirecTV Satellite"]}]:[]),
+    // Places you pinned: { name, zip, providers }. Each keeps its own ZIP, so its channel numbers are its own.
+    ...((()=>{ try{ const v=JSON.parse(localStorage.getItem('gdr_places')||'[]'); return Array.isArray(v)?v.filter(x=>x&&x.name&&x.zip).map(x=>({name:String(x.name),zip:String(x.zip),label:"Saved",providers:Array.isArray(x.providers)?x.providers:[]})):[]; }catch(e){ return []; } })()),
   ];
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const savePlaces=()=>{ try{ localStorage.setItem('gdr_places',JSON.stringify(AREAS.filter(a=>!a.detected).map(a=>({name:a.name,zip:a.zip,providers:a.providers})))); }catch(e){} };
   const _ls=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
   try{ const gc=localStorage.getItem('gdr_geo'); if(gc) AREAS[0].name=gc; }catch(e){}   // last detected city
   let myProviders=_ls('gdr_prov',[]);   // area-bound (cable) + portable (streaming TV)
@@ -484,7 +487,8 @@
   const isEvent=g=>g.kind==='event';   // tournament, race or fight card: a title instead of two teams
   function favForGame(g){ return g.fav || myTeams.includes(g.a.ab) || myTeams.includes(g.b.ab); }
   let currentArea=AREAS.find(a=>a.name===_ls('gdr_area',null))||AREAS[0];
-  let myZip = (()=>{ try{ return localStorage.getItem('gdr_zip')||null; }catch(e){ return null; } })();
+  let detZip = (()=>{ try{ return localStorage.getItem('gdr_detzip')||localStorage.getItem('gdr_zip')||null; }catch(e){ return null; } })();   // where you are
+  let myZip = (!currentArea.detected && currentArea.zip) ? currentArea.zip : detZip;   // the place you're looking at
   let channelData = {};   // app provider name -> { CALLSIGN: channelNumber }  (real, from TV Media)
   // Match one of the app's provider names to a TV Media lineup for this ZIP.
   function matchLineup(appName, providers){
@@ -540,7 +544,9 @@
       const det = AREAS.find(a=>a.detected);
       const here = localProviders(d.providers);
       if(here.length){ localArea={zip,names:here}; try{localStorage.setItem('gdr_local',JSON.stringify(localArea));}catch(e){}
-        if(det) det.providers = here; buildOpts(); buildAreas(); render(); }
+        const shown = currentArea.detected ? det : currentArea;
+        if(shown){ shown.providers = here; if(!shown.detected) savePlaces(); }
+        buildOpts(); buildAreas(); render(); }
       const want = [...new Set([...myAreaProviders(), ...(currentArea?currentArea.providers:[])])].filter(p=>ptype(p)==="area");
       // Only the providers you picked can use up a TV listings lookup; the others show if already saved.
       for(const p of want){
@@ -554,14 +560,15 @@
     }catch(e){}
   }
   // Set the "you're here now" place and its ZIP. If you were on it, the app follows you there.
+  function setZip(zip){ if(zip===myZip) return; channelData={}; myZip=zip; try{localStorage.setItem('gdr_zip',myZip||'');}catch(e){} }
   function applyDetected(name, zip){
-    if(zip){ zip=String(zip).trim().slice(0,5);
-      if(zip!==myZip) channelData={};   // new ZIP: the old place's channel numbers no longer apply
-      myZip=zip; try{localStorage.setItem('gdr_zip',myZip);}catch(e){} loadChannels(); }
-    if(!name) return;
-    const det=AREAS.find(a=>a.detected)||AREAS[0]; const wasOn=currentArea===det;
-    det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){}
-    if(wasOn){ currentArea=det; saveSettings(); }
+    const det=AREAS.find(a=>a.detected)||AREAS[0], wasOn=currentArea===det;
+    const prevName=det.name, prevZip=detZip;
+    if(zip){ zip=String(zip).trim().slice(0,5); detZip=zip; try{localStorage.setItem('gdr_detzip',zip);}catch(e){} }
+    if(name){ det.name=name; try{localStorage.setItem('gdr_geo',name);}catch(e){} }
+    // Travelled to a new city? Switch to it, even if you were looking at a saved place.
+    const moved=(name && prevName!=="Your area" && name!==prevName) || (zip && prevZip && zip!==prevZip && name!==prevName);
+    if(wasOn || moved){ currentArea=det; setZip(detZip); saveSettings(); loadChannels(); }
     buildOpts(); buildAreas(); render();
   }
   // Fallback when the phone won't share GPS (permission off, or it times out): a rough city and ZIP
@@ -607,7 +614,7 @@
   function freeForYou(g){ return g.watch.some(w=>["free","incl"].includes(tagFor(w))); }
   function myPortable(){ return myProviders.filter(p=>ptype(p)==="portable"); }
   // Your cable & satellite picks that serve the place you're in (your home picks wait until you're back).
-  function myAreaProviders(){ const here=currentArea.detected?localNames():null; return myProviders.filter(p=>ptype(p)==="area" && (!here||here.includes(p))); }
+  function myAreaProviders(){ const here=localNames(); return myProviders.filter(p=>ptype(p)==="area" && (!here||here.includes(p))); }
   function inlineHint(net){
     for(const p of myAreaProviders()){ const c=findChannel(channelData[p], net); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; }
     const ab=demoMode && PROV_CH[net] && currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
@@ -752,22 +759,33 @@
   }
 
   function buildAreas(){
-    const det=AREAS.find(a=>a.detected);
-    document.getElementById('detected').innerHTML=placeHTML(det,true);
-    document.getElementById('places').innerHTML=AREAS.filter(a=>!a.detected && a.name!==(det&&det.name)).map(a=>placeHTML(a,false)).join("");
-    document.querySelectorAll('[data-area]').forEach(el=>el.onclick=()=>{currentArea=AREAS.find(a=>a.name===el.dataset.area);saveSettings();document.getElementById('areas').classList.remove('open');buildAreas();render();loadChannels();});
+    const det=AREAS.find(a=>a.detected), saved=AREAS.filter(a=>!a.detected);
+    const known=det && det.name!=="Your area" && detZip, pinned=known && saved.some(a=>a.zip===detZip || a.name===det.name);
+    document.getElementById('detected').innerHTML=placeHTML(det,true)+(known&&!pinned?`<button class="pinbtn" id="pinHere">📌 Save ${esc(det.name.split(',')[0])} to my places</button>`:'');
+    document.getElementById('places').innerHTML=saved.length?saved.map(a=>placeHTML(a,false)).join(""):'<div class="noplaces">Places you save show up here, like home or a family member’s house. Tap one to see its channels.</div>';
+    const pin=document.getElementById('pinHere');
+    if(pin) pin.onclick=()=>{ AREAS.push({name:det.name,zip:detZip,label:"Saved",providers:[...det.providers]}); savePlaces(); buildAreas(); };
+    document.querySelectorAll('[data-unpin]').forEach(el=>el.onclick=e=>{ e.stopPropagation();
+      const i=AREAS.findIndex(a=>!a.detected && a.name===el.dataset.unpin); if(i<0) return;
+      const was=AREAS[i]===currentArea; AREAS.splice(i,1); savePlaces();
+      if(was){ currentArea=det; setZip(detZip); saveSettings(); loadChannels(); render(); }
+      buildAreas(); });
+    document.querySelectorAll('[data-area]').forEach(el=>el.onclick=()=>{ const a=AREAS.find(x=>x.name===el.dataset.area); if(!a) return;
+      currentArea=a; setZip(a.detected?detZip:(a.zip||detZip)); saveSettings();
+      document.getElementById('areas').classList.remove('open'); buildOpts(); buildAreas(); render(); loadChannels(); });
   }
   function placeHTML(a,detected){
-    const on=a.name===currentArea.name;
-    const prov=a.providers.filter(p=>myProviders.includes(p));
-    const sub=(detected?"You're here now":a.label)+" · "+(prov.length?prov.join(" / ")+" (yours)":a.providers[0]);
-    return `<div class="placerow ${on?'on':''}" data-area="${a.name}"><div class="pico">${detected?'📍':(a.label==="Mom's"?'👩':'⭐')}</div>
-      <div class="ptxt"><b>${a.name}</b><small>${sub}</small></div>${on?'<span class="chk">✓</span>':(detected?'<span class="ptag">Live</span>':'')}</div>`;
+    const on=a===currentArea;
+    // Every cable & satellite company serving that place; the ones you have get a check.
+    const prov=[...a.providers].sort((x,y)=>myProviders.includes(y)-myProviders.includes(x)).map(p=>myProviders.includes(p)?p+" ✓":p);
+    const sub=(detected?"You're here now":a.label)+(prov.length?" · "+prov.join(" · "):"");
+    return `<div class="placerow ${on?'on':''}" data-area="${esc(a.name)}"><div class="pico">${detected?'📍':'⭐'}</div>
+      <div class="ptxt"><b>${esc(a.name)}</b><small>${esc(sub)}</small></div>${on?'<span class="chk">✓</span>':(detected?'<span class="ptag">Live</span>':'')}${detected?'':`<button class="unpin" data-unpin="${esc(a.name)}" aria-label="Remove ${esc(a.name)}">✕</button>`}</div>`;
   }
 
   function optHTML(name,on){return `<div class="opt ${on?'on':''}" data-opt="${name}"><span class="ck">✓</span>${name}</div>`;}
   function buildOpts(){
-    const here=localNames(), det=AREAS.find(a=>a.detected);
+    const here=localNames(), det=currentArea;
     document.getElementById('provHint').textContent=here&&det?`Serving ${det.name.split(',')[0]}. This list changes when you travel, and your picks at home are kept.`:'Tied to a location. We swap channels automatically when you travel.';
     document.getElementById('provArea').innerHTML=(here||PROVIDERS.filter(p=>p.type==="area").map(p=>p.name)).map(n=>optHTML(n,myProviders.includes(n))).join("");
     document.getElementById('provPort').innerHTML=PROVIDERS.filter(p=>p.type==="portable").map(p=>optHTML(p.name,myProviders.includes(p.name))).join("");
@@ -945,7 +963,6 @@
   // Demo mode is only for the owner: signing in at /admin sets gdr_owner in this browser, signing out clears it.
   const isOwner = (()=>{ try{ return localStorage.getItem('gdr_owner')==='1'; }catch(e){ return false; } })();
   document.getElementById('demoField').classList.toggle('hidden', !isOwner);
-  document.getElementById('savedPlaces').classList.toggle('hidden', AREAS.length<2);
   if(!isOwner) document.querySelector('.foot').textContent='Showing real games from the live feed.';
   let demoMode = isOwner && (()=>{ try{ return localStorage.getItem('gdr_demo')==='1'; }catch(e){ return false; } })();
   DEMO_GAMES.forEach(g=>{ if(g.status==='live'&&g._sec!=null){ g.demo=true; g.seed={a:g.score.a,b:g.score.b,per:g._per,sec:g._sec}; } });
@@ -1073,7 +1090,7 @@
   setInterval(simTick,1000);
   applyDemo();
   buildOpts();buildAreas();render();detectLocation();loadChannels();
-  setInterval(detectLocation, 15*60*1000);   // re-check location every 15 min so it follows you as you travel
+  setInterval(detectLocation, 10*60*1000);   // re-check location every 10 min so it follows you as you travel
   // Hooks for the Android app. Back button: close whatever is open; true = something was closed.
   window.gdrBack=()=>{ const dlg=document.querySelector('dialog[open]'); if(dlg){ dlg.close(); return true; }
     const show=document.querySelector('.logoshow.show'); if(show){ show.classList.remove('show'); return true; }
