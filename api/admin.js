@@ -54,7 +54,8 @@ async function rows(table, select) {
 async function stats() {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const [areas, lineups] = await Promise.all([rows("gd_tv_area", "refreshed_at"), rows("gd_tv_lineup", "refreshed_at")]);
+  const [areas, lineups, seen] = await Promise.all([rows("gd_tv_area", "refreshed_at"), rows("gd_tv_lineup", "refreshed_at"),
+    rows("gd_tv_seen", "zip,src").catch(() => null)]);   // null until the gd_tv_seen table exists
   const inMonth = (list) => list.filter((x) => x.refreshed_at && new Date(x.refreshed_at) >= monthStart).length;
   const all = [...areas, ...lineups].map((x) => x.refreshed_at).filter(Boolean).sort();
   const limit = Number(process.env.TVMEDIA_MONTHLY_LIMIT) || 50;
@@ -70,6 +71,9 @@ async function stats() {
       lastLookup: all.length ? all[all.length - 1] : null,
       resets: nextMonth.toISOString(),
     },
+    // ZIPs people opened the app from: how many had their own lineup vs. borrowed a nearby one
+    coverage: seen ? { zips: seen.length, own: seen.filter((x) => x.src === "own").length,
+      nearby: seen.filter((x) => x.src === "nearby").length, none: seen.filter((x) => x.src === "none").length } : null,
     // Not connected yet: these need Google Play and AdMob reporting access.
     downloads: { connected: false },
     adRevenue: { connected: false },
