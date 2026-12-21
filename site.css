@@ -88,3 +88,17 @@ footer a{color:var(--fg-muted);margin-left:16px;text-decoration:none}
 .menudemo li small{color:var(--fg-subtle);margin-left:6px}
 .menudemo li.on{color:var(--primary);font-weight:700}
 .menudemo li.on::before{content:"✓";position:absolute;left:13px}
+/* Support: the logo radar, online and offline */
+.raddemo{display:flex;gap:26px;margin:12px 0 10px}
+.raddemo figure{margin:0;text-align:center;font-size:12px;color:var(--fg-subtle)}
+.raddemo figcaption{margin-top:6px}
+.raddemo .radar{position:relative;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#0e2a1e,#06140d 70%);box-shadow:0 0 0 1px #1d4a39,0 0 12px rgba(57,255,150,.35);overflow:hidden}
+.raddemo .ring{position:absolute;border-radius:50%;border:1px solid rgba(57,255,150,.25)} .raddemo .r1{inset:8px} .raddemo .r2{inset:19px}
+.raddemo .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(57,255,150,0) 0deg,rgba(57,255,150,0) 300deg,rgba(57,255,150,.5) 350deg,rgba(120,255,180,.95) 360deg);animation:rdspin 3.5s linear infinite}
+.raddemo .b{position:absolute;width:4px;height:4px;border-radius:50%;background:#6bffa8;box-shadow:0 0 5px rgba(57,255,150,.9)} .raddemo .b1{left:60%;top:30%} .raddemo .b2{left:34%;top:58%}
+.raddemo .core{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#aaffcf;transform:translate(-50%,-50%)}
+.raddemo .off{box-shadow:0 0 0 1px #5a1d1d,0 0 12px rgba(255,80,80,.4);background:radial-gradient(circle,#2a0e0e,#140606 70%)}
+.raddemo .off .ring{border-color:rgba(255,90,90,.3)} .raddemo .off .b{background:#ff7a7a;box-shadow:0 0 5px rgba(255,80,80,.9)} .raddemo .off .core{background:#ffc0c0}
+.raddemo .off .sweep{background:conic-gradient(from 0deg,rgba(255,70,70,0) 0deg,rgba(255,70,70,0) 300deg,rgba(255,70,70,.5) 350deg,rgba(255,140,140,.95) 360deg)}
+@keyframes rdspin{to{transform:rotate(360deg)}}
+.offdemo{max-width:340px;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:rgba(255,80,80,.12);border:1px solid rgba(255,90,90,.45);color:#ff9a9a;font-size:12.5px;font-weight:700;text-align:center}
