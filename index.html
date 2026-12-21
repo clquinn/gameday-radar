@@ -904,7 +904,9 @@
     // While the live feed is still answering, an empty list means "not here yet", not "no games"
     const waiting=liveLoading>0 && n===0;
     document.getElementById('loadRow').classList.toggle('hidden',!waiting);
-    document.getElementById('count').textContent=waiting?'':n+" "+lbl+" game"+(n===1?"":"s")+" today";}
+    // Say so when the Top 25 filter is trimming this list
+    let top25=false; try{ top25=cfPick==='top25' && curLevel!=='pro' && (liveGames||[]).some(g=>TOP25_LGS.has(g.lg)); }catch(e){}   // settings may not be read yet on first draw
+    document.getElementById('count').textContent=waiting?'':n+" "+lbl+" game"+(n===1?"":"s")+" today"+(top25?" · Top 25 only":"");}
   function setStatus(v,save){ statusFilter=v;
     document.querySelectorAll('#statusseg button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
     document.querySelectorAll('#statusDefault button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
@@ -925,8 +927,9 @@
   let curSport=savedSport(curLevel)||'hockey';
   // College football: every FBS game, the Top 25, one conference, or FCS (Settings → College football).
   // g = the feed's group: 80 FBS, 81 FCS, else a conference.
+  const TOP25_LGS=new Set(['college-football','mens-college-basketball','womens-college-basketball']);   // sports with a weekly Top 25
   const CF_PICKS=[
-    {v:'all',l:'All FBS games (big schools)',g:'80'},{v:'top25',l:'Top 25 only',g:'80'},
+    {v:'all',l:'All FBS games (big schools)',g:'80'},{v:'top25',l:'Top 25 only (football and basketball)',g:'80'},
     {v:'sec',l:'SEC',g:'8'},{v:'b10',l:'Big Ten',g:'5'},{v:'acc',l:'ACC',g:'1'},{v:'b12',l:'Big 12',g:'4'},
     {v:'aac',l:'American',g:'151'},{v:'mw',l:'Mountain West',g:'17'},{v:'sbc',l:'Sun Belt',g:'37'},{v:'mac',l:'MAC',g:'15'},
     {v:'cusa',l:'Conference USA',g:'12'},{v:'pac12',l:'Pac-12',g:'9'},{v:'ind',l:'Independents (Notre Dame and others)',g:'18'},
@@ -1015,8 +1018,8 @@
       games = (liveGames||[]).filter(g=> g.startDay ? (g.startDay<=sel && sel<=g.endDay) : (!g.startISO || ymd(new Date(g.startISO))===sel) )
         // a multi-day tournament is under way today, still to come on later days, and done on earlier ones
         .map(g=> g.startDay && sel!==now && !g.off ? {...g, status: sel>now?'sched':'final'} : g)
-        // College football "Top 25 only": keep games with a ranked team
-        .filter(g=> cfPick!=='top25' || g.lg!=='college-football' || (g.a&&g.a.rank) || (g.b&&g.b.rank));
+        // "Top 25 only": in college football and basketball, keep games with a ranked team
+        .filter(g=> cfPick!=='top25' || !TOP25_LGS.has(g.lg) || (g.a&&g.a.rank) || (g.b&&g.b.rank));
     }
   }
   function fmtTime(iso){ const d=new Date(iso); let h=d.getHours(); const m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12; if(h===0)h=12; return {time:h+':'+String(m).padStart(2,'0'), ap}; }
