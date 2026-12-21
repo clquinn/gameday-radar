@@ -55,8 +55,9 @@ section h2{font-size:28px;margin:0 0 18px}
 .qa h3{margin:0 0 4px;font-size:16px}
 .qa p{margin:0}
 .contact{padding:44px 0}
-.contact .sub{color:var(--fg-muted);max-width:720px;margin:-8px 0 18px}
-.cform{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:720px;display:grid;gap:12px;position:relative}
+.contact .wrap{max-width:780px}
+.contact .sub{color:var(--fg-muted);margin:-8px 0 18px}
+.cform{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;display:grid;gap:12px;position:relative}
 .cform label{display:grid;gap:6px;font-size:14px;font-weight:600}
 .cform small{color:var(--fg-subtle);font-weight:400}
 .cform input:not([type=radio]),.cform textarea{font:inherit;font-weight:400;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
