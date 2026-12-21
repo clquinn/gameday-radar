@@ -380,7 +380,7 @@
   const ymd = d => `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 
   const PROVIDERS=[
-    {name:"Spectrum",type:"area"},{name:"Cox",type:"area"},{name:"AT&T U-verse",type:"area"},{name:"Xfinity",type:"area"},{name:"DirecTV Satellite",type:"area"},
+    {name:"Spectrum",type:"area"},{name:"Cox",type:"area"},{name:"AT&T U-verse",type:"area"},{name:"Xfinity",type:"area"},{name:"DirecTV Satellite",type:"area"},{name:"Dish",type:"area"},
     {name:"DirecTV Stream",type:"portable"},{name:"YouTube TV",type:"portable"},{name:"Fubo",type:"portable"},{name:"Sling TV",type:"portable"},
   ];
   const ptype=n=>{const p=PROVIDERS.find(x=>x.name===n);return p?p.type:"area";};
@@ -392,6 +392,18 @@
     ESPN:{Spectrum:"300",Cox:"1313","AT&T U-verse":"1300",Xfinity:"33","DirecTV Satellite":"206","DirecTV Stream":"inc","YouTube TV":"inc",Fubo:"inc","Sling TV":"inc"},
   };
   const BROADCAST=Object.keys(PROV_CH);
+  // Satellite numbers for national sports networks are the same everywhere, so they never need a lookup.
+  // Checked Dec 2026 against DIRECTV's own lineup PDFs and channel guide, and DISH lineups. Local stations (CBS, FOX...) vary by market.
+  const SAT_CH=(()=>{ const dtv={ESPN:"206",ESPNEWS:"207",ESPNU:"208",ESPN2:"209",NFLREDZONE:"211",NFLNETWORK:"212",MLBNETWORK:"213",NHLNETWORK:"215",
+      NBATV:"216",TENNISCHANNEL:"217",GOLFCHANNEL:"218",FS1:"219",CBSSPORTSNETWORK:"221",TBS:"247",BIGTENNETWORK:"610",SECNETWORK:"611",ACCNETWORK:"612",FS2:"618"};
+    const dish={ESPN:"140",ESPNU:"141",ESPNEWS:"142",ESPN2:"143",FS2:"149",FS1:"150",MLBNETWORK:"152",NFLNETWORK:"154",NBATV:"156",NHLNETWORK:"157",
+      CBSSPORTSNETWORK:"158",TENNISCHANNEL:"400",GOLFCHANNEL:"401",ACCNETWORK:"402",SECNETWORK:"404",BIGTENNETWORK:"405"};
+    // Other names the game feeds use for the same networks
+    const alias={NFLNETWORK:["NFLNET","NFLN"],NFLREDZONE:["REDZONE"],MLBNETWORK:["MLBN","MLBNET"],NHLNETWORK:["NHLN","NHLNET"],TENNISCHANNEL:["TENNIS"],
+      GOLFCHANNEL:["GOLF"],CBSSPORTSNETWORK:["CBSSN"],BIGTENNETWORK:["BTN","BIG10"],SECNETWORK:["SECN"],ACCNETWORK:["ACCN"],ESPNEWS:["ESPNNEWS"]};
+    const grow=m=>{ const o={...m}; for(const [k,v] of Object.entries(alias)) if(m[k]) v.forEach(a=>o[a]=m[k]); return o; };
+    return {"DirecTV Satellite":grow(dtv),"Dish":grow(dish)}; })();
+  const chFor=p=>SAT_CH[p]||channelData[p] ? {...(channelData[p]||{}),...(SAT_CH[p]||{})} : null;   // checked national numbers win
   // Where the Watch and Get buttons go. On a phone, these links open the service's app when it's installed;
   // otherwise its website, where you're already signed in or can sign in.
   // watch = people who have it, get = people who don't (put an affiliate link here once approved).
@@ -569,7 +581,7 @@
       for(const p of want){
         if(channelData[p]) continue;
         const lu = matchLineup(p, d.providers); if(!lu) continue;
-        const cr = await fetch('/api/channels?zip='+encodeURIComponent(zip)+'&lineup='+encodeURIComponent(lu.lineupID)+(myProviders.includes(p)?'':'&saved=1'));
+        const cr = await fetch('/api/channels?zip='+encodeURIComponent(zip)+'&lineup='+encodeURIComponent(lu.lineupID)+(myProviders.includes(p)&&!SAT_CH[p]?'':'&saved=1'));
         const cd = await cr.json(); if(zip!==myZip) return; if(cd.ok && cd.channels) channelData[p]=cd.channels;
       }
       render();   // put the real channel numbers on the game cards too
@@ -633,7 +645,7 @@
   // Your cable & satellite picks that serve the place you're in (your home picks wait until you're back).
   function myAreaProviders(){ const here=localNames(); return myProviders.filter(p=>ptype(p)==="area" && (!here||here.includes(p))); }
   function inlineHint(net){
-    for(const p of myAreaProviders()){ const c=findChannel(channelData[p], net); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; }
+    for(const p of myAreaProviders()){ const c=findChannel(chFor(p), net); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; }
     const ab=demoMode && PROV_CH[net] && currentArea.providers.find(p=>myProviders.includes(p)&&ptype(p)==="area"&&PROV_CH[net][p]&&PROV_CH[net][p]!=="inc"&&PROV_CH[net][p]!=="no");
     if(ab) return `Ch ${PROV_CH[net][ab]} · ${ab.split(' ')[0]}`;
     const port=myPortable().find(p=>carries(p,net)===true);
@@ -729,7 +741,7 @@
         const provs=[...new Set([...myAreaProviders(), ...currentArea.providers])].filter(p=>ptype(p)==="area");
         provs.sort((a,b)=>(myProviders.includes(b)?1:0)-(myProviders.includes(a)?1:0));
         const rows=provs.map(p=>{const mine=myProviders.includes(p);
-          const real=findChannel(channelData[p], w.s); const c = real!=null ? real : (demoMode && PROV_CH[w.s][p])||"no";   // PROV_CH cable numbers are samples
+          const real=findChannel(chFor(p), w.s); const c = real!=null ? real : (demoMode && PROV_CH[w.s][p])||"no";   // PROV_CH cable numbers are samples
           const disp = real!=null ? `<span class="ch">Ch ${real}</span>`
             : c==="inc"?`<span class="ch"><small>Included</small></span>`:c==="no"?`<span class="ch"><small>${mine||demoMode?'—':'Pick it in Settings'}</small></span>`:`<span class="ch">Ch ${c}</span>`;
           return `<div class="prov ${mine?'mine':''}"><div class="pn">${p}${mine?'<span class="mineflag">Yours</span>':''}</div>${disp}</div>`;}).join("");
@@ -742,7 +754,7 @@
       html+=`<div class="sect"><h3>📡 Regional &amp; other TV</h3>`;
       other.forEach(w=>{
         // real channel number on the user's own providers, if we have it
-        const hits=myProviders.map(p=>{const c=findChannel(channelData[p], w.s); return c!=null?`${p.split(' ')[0]} ch ${c}`:null;}).filter(Boolean);
+        const hits=myProviders.map(p=>{const c=findChannel(chFor(p), w.s); return c!=null?`${p.split(' ')[0]} ch ${c}`:null;}).filter(Boolean);
         const sub = hits.length ? hits.join(" · ") : w.s==='YouTube' ? "Free to watch on YouTube" : tagFor(w)==='free' ? "Check your TV provider for the channel" : "Needs a TV service";
         html+=`<div class="streamrow"><div class="s">${w.s} <span class="tag ${tagFor(w)}">${tagText[tagFor(w)]}</span><small class="freenote" style="display:block;margin-top:2px">${sub}</small></div>${watchBtn(w.s,true)}</div>`;
       });
