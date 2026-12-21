@@ -69,20 +69,27 @@
 <h2>Food inside</h2>
 <ul>
   <li><b>"L.A. Eats" stands</b> are named for L.A. streets: Fairfax Ave., Olvera St., San Vicente Blvd. and Sawtelle Blvd. You'll find them on several levels.</li>
-  <li><b>Fan favorites:</b> the L.A. Street Dog, beef sliders and the al pastor torta.</li>
+</ul>
+<h3 class="favs">Fan favorites</h3>
+<div class="spots">
+  <div class="spot food"><div class="sthumb" aria-hidden="true">🌭</div><div class="sbody"><b>L.A. Street Dog</b><span>Hot dog</span><p>SoFi's take on the L.A. street-cart classic, and one of the most popular things on the menu.</p></div></div>
+  <div class="spot food"><div class="sthumb" aria-hidden="true">🍔</div><div class="sbody"><b>Beef sliders</b><span>Burgers</span><p>Small burgers that are easy to eat in your seat.</p></div></div>
+  <div class="spot food"><div class="sthumb" aria-hidden="true">🥪</div><div class="sbody"><b>Al pastor torta</b><span>Mexican sandwich</span><p>Marinated pork on a toasted roll, a local favorite.</p></div></div>
+</div>
+<ul>
   <li><b>It's pricey,</b> and lines get long at halftime. Scan the QR codes on the stadium screens to open SoFi's digital dining guide and find the closest stand to your section.</li>
   <li>No outside food or drinks are allowed in.</li>
 </ul>
 
 <h2>Eat and drink nearby</h2>
 <div class="spots">
-  <div class="spot"><b>Hollywood Park Casino (Raise Lounge)</b><span>A few blocks away</span><p>Big screens showing the pregame shows, a full bar and food, and a crowd of die-hard fans. A popular pregame stop.</p></div>
-  <div class="spot"><b>Fiesta Martin Bar and Grill</b><span>Mexican</span><p>Often called the best Mexican restaurant in Inglewood. Tacos, enchiladas and fajitas, built for game day.</p></div>
-  <div class="spot"><b>Dulan's Soul Food Kitchen</b><span>Soul food</span><p>An L.A. soul food institution, with two spots in Inglewood. Big plates, true comfort food.</p></div>
-  <div class="spot"><b>Coni'Seafood</b><span>Mexican seafood · about a mile away</span><p>Nayarit-style seafood, an award-winning local favorite. Great for groups.</p></div>
-  <div class="spot"><b>The Serving Spoon</b><span>Southern breakfast</span><p>A classic Inglewood diner. The place for a big breakfast before an early kickoff.</p></div>
-  <div class="spot"><b>The Nile</b><span>Sports bar · a few blocks away</span><p>A neighborhood sports bar close to the stadium. Best at happy hour.</p></div>
-  <div class="spot"><b>Randy's Donuts</b><span>Donuts · an L.A. landmark</span><p>The famous giant donut on the roof. A must for the photo, and the donuts are good too.</p></div>
+  <div class="spot" data-place="sofi-hollywood-park-casino"><div class="sthumb" aria-hidden="true">🎰</div><div class="sbody"><b>Hollywood Park Casino (Raise Lounge)</b><span>A few blocks away</span><p>Big screens showing the pregame shows, a full bar and food, and a crowd of die-hard fans. A popular pregame stop.</p></div></div>
+  <div class="spot" data-place="sofi-fiesta-martin"><div class="sthumb" aria-hidden="true">🌮</div><div class="sbody"><b>Fiesta Martin Bar and Grill</b><span>Mexican</span><p>Often called the best Mexican restaurant in Inglewood. Tacos, enchiladas and fajitas, built for game day.</p></div></div>
+  <div class="spot" data-place="sofi-dulans"><div class="sthumb" aria-hidden="true">🍗</div><div class="sbody"><b>Dulan's Soul Food Kitchen</b><span>Soul food</span><p>An L.A. soul food institution, with two spots in Inglewood. Big plates, true comfort food.</p></div></div>
+  <div class="spot" data-place="sofi-coni-seafood"><div class="sthumb" aria-hidden="true">🦐</div><div class="sbody"><b>Coni'Seafood</b><span>Mexican seafood · about a mile away</span><p>Nayarit-style seafood, an award-winning local favorite. Great for groups.</p></div></div>
+  <div class="spot" data-place="sofi-serving-spoon"><div class="sthumb" aria-hidden="true">🍳</div><div class="sbody"><b>The Serving Spoon</b><span>Southern breakfast</span><p>A classic Inglewood diner. The place for a big breakfast before an early kickoff.</p></div></div>
+  <div class="spot" data-place="sofi-the-nile"><div class="sthumb" aria-hidden="true">🍺</div><div class="sbody"><b>The Nile</b><span>Sports bar · a few blocks away</span><p>A neighborhood sports bar close to the stadium. Best at happy hour.</p></div></div>
+  <div class="spot" data-place="sofi-randys"><div class="sthumb" aria-hidden="true">🍩</div><div class="sbody"><b>Randy's Donuts</b><span>Donuts · an L.A. landmark</span><p>The famous giant donut on the roof. A must for the photo, and the donuts are good too.</p></div></div>
 </div>
 
 <p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check SoFi Stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
@@ -93,5 +100,22 @@
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
   <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
 </div></footer>
+<script>
+// Real photos for the nearby spots, from Google Maps. Keeps the icon if there's no photo.
+document.querySelectorAll('.spot[data-place]').forEach(function(el){
+  fetch('/api/placephoto?id='+encodeURIComponent(el.dataset.place)).then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.uri)return;
+    var t=el.querySelector('.sthumb'),img=new Image();
+    img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
+    img.onload=function(){t.textContent='';t.appendChild(img);t.classList.add('has');
+      var c=document.createElement('small');c.className='scredit';
+      c.append('Photo: ');
+      if(d.author){var a=document.createElement(d.authorUrl?'a':'span');a.textContent=d.author;if(d.authorUrl){a.href=d.authorUrl;a.target='_blank';a.rel='noopener'}c.append(a,' · ')}
+      var g=document.createElement(d.mapsUrl?'a':'span');g.textContent='Google Maps';if(d.mapsUrl){g.href=d.mapsUrl;g.target='_blank';g.rel='noopener'}c.append(g);
+      el.querySelector('.sbody').appendChild(c)};
+    img.src=d.uri;
+  }).catch(function(){});
+});
+</script>
 </body>
 </html>
