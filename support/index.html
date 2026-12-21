@@ -32,9 +32,31 @@
 <p><b>All FBS games</b> shows every game between the big-school (FBS) teams. <b>Top 25 only</b> keeps it to the games that matter most nationally. Pick a <b>conference</b> to follow just your team's league, or <b>FCS</b> for the smaller schools. The <b>All games</b> switch on the main screen shows every sport at once. It doesn't replace this setting: college football in it still follows your pick here. To always see one team's games, open a game and tap ⭐ Follow.</p></div>
 <div class="qa"><h3>How do I remove ads?</h3><p>An ad-free subscription is on the way. It will be in the app's Settings.</p></div>
 </main>
+<section class="contact" id="contact"><div class="wrap">
+  <h2>Still need help?</h2>
+  <p class="sub">Tell us about a problem, suggest an idea, or sign up to test the Android app. It all goes to the same inbox, and we read everything.</p>
+  <form class="cform" id="cform" data-start="problem" novalidate>
+    <div class="ctype" role="radiogroup" aria-label="What is this about?">
+      <label><input type="radio" name="type" value="tester" checked><span>📱 Be an Android tester</span></label>
+      <label><input type="radio" name="type" value="problem"><span>🐞 Report a problem</span></label>
+      <label><input type="radio" name="type" value="idea"><span>💡 Suggest an idea</span></label>
+    </div>
+    <p class="hint" id="chint"></p>
+    <div class="crow">
+      <label><span>Your name <small>(optional)</small></span><input name="name" autocomplete="name" maxlength="80"></label>
+      <label><span id="clabEmail">Your email</span><input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+    </div>
+    <label><span>Phone or tablet <small>(optional)</small></span><input name="device" maxlength="80" placeholder="For example: Pixel 8, Galaxy S24, Chrome on a PC"></label>
+    <label><span id="clabMsg">Message</span><textarea name="message" rows="4" maxlength="3000"></textarea></label>
+    <input class="hp" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="cbtn" type="submit" id="csend">Send</button>
+    <p class="cstatus" id="cstatus" role="status"></p>
+  </form>
+</div></section>
 <footer><div class="wrap">
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
   <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
 </div></footer>
+<script src="/contact.js"></script>
 </body>
 </html>
