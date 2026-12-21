@@ -57,6 +57,12 @@
   .radar .b1{left:60%;top:30%;animation-delay:.3s;} .radar .b2{left:34%;top:54%;animation-delay:1.6s;} .radar .b3{left:62%;top:64%;animation-delay:2.4s;}
   .radar .core{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#aaffcf;transform:translate(-50%,-50%);box-shadow:0 0 6px rgba(57,255,150,1);}
   @keyframes rspin{to{transform:rotate(360deg);}}
+  /* Offline: the radar turns red */
+  body.offline .radar{box-shadow:0 0 0 1px #5a1d1d, 0 0 10px rgba(255,80,80,.4);background:radial-gradient(circle,#2a0e0e,#140606 70%);}
+  body.offline .radar .ring{border-color:rgba(255,90,90,.3);}
+  body.offline .radar .sweep{background:conic-gradient(from 0deg,rgba(255,70,70,0) 0deg,rgba(255,70,70,0) 300deg,rgba(255,70,70,.5) 350deg,rgba(255,140,140,.95) 360deg);}
+  body.offline .radar .b{background:#ff7a7a;box-shadow:0 0 5px rgba(255,80,80,.9);} body.offline .radar .core{background:#ffc0c0;box-shadow:0 0 6px rgba(255,80,80,1);}
+  .offbar{margin:4px 0 2px;padding:8px 12px;border-radius:10px;background:rgba(255,80,80,.12);border:1px solid rgba(255,90,90,.45);color:#ff9a9a;font-size:12.5px;font-weight:700;text-align:center;}
   .brandmark{cursor:pointer;} .brandmark:active{transform:scale(.96);}
   .logoshow{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;perspective:800px;cursor:pointer;background:radial-gradient(circle at 50% 42%,rgba(6,22,15,.97),rgba(3,6,9,.99));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
   .logoshow.show{display:flex;animation:lsfade .28s ease;}
@@ -265,6 +271,7 @@
       <div class="toggle" id="allToggle"><div class="sw"></div><div class="lab">All games</div></div>
     </div>
     <div class="pickcard hidden" id="pickCard"><div><b>What TV service do you have?</b><small>Pick your services to see your channel numbers and what’s included for you.</small></div><button class="watchbtn" id="pickGo">Pick</button><button class="pickx" id="pickNo" aria-label="Not now">✕</button></div>
+    <div class="offbar hidden" id="offBar" role="status"></div>
     <div class="count" id="count"></div>
     <div class="loadrow hidden" id="loadRow" role="status"><span class="spin" aria-hidden="true"></span>Getting the latest games…</div>
     <div class="list" id="list"></div>
@@ -1024,6 +1031,21 @@
   }
   function fmtTime(iso){ const d=new Date(iso); let h=d.getHours(); const m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12; if(h===0)h=12; return {time:h+':'+String(m).padStart(2,'0'), ap}; }
   function tzAbbr(){ try{ return new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value; }catch(e){ return ''; } }
+  // ---- Offline: keep the last games for each view on the phone (a few small lists of text)
+  function savedAll(){ try{ return JSON.parse(localStorage.getItem('gdr_saved')||'{}'); }catch(e){ return {}; } }
+  function savedGames(key){ const v=savedAll()[key]; return v&&Array.isArray(v.games)?v:null; }
+  function saveGames(key, list){ try{ const all=savedAll(); all[key]={t:Date.now(),games:list};
+    const keys=Object.keys(all).sort((a,b)=>all[b].t-all[a].t); keys.slice(12).forEach(k=>delete all[k]);   // keep the 12 most recent views
+    localStorage.setItem('gdr_saved',JSON.stringify(all)); }catch(e){} }
+  function setOffline(on, when){
+    document.body.classList.toggle('offline', !!on);
+    const bar=document.getElementById('offBar'); if(!bar) return;
+    bar.classList.toggle('hidden', !on);
+    if(on){ const t=when?new Date(when):null, today=t&&t.toDateString()===new Date().toDateString();
+      bar.textContent='Offline · '+(t?'showing games from '+(today?'':t.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', ')+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'no saved games for this day yet'); }
+  }
+  window.addEventListener('offline', ()=>setOffline(true, (savedGames([allMode,curLevel,curSport,genderPref,liveDate,cfPick].join('|'))||{}).t));
+  window.addEventListener('online', ()=>{ setOffline(false); if(!demoMode) fetchLive(); });
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
     liveLoading++; try{ applyFilters(); }catch(e){}
@@ -1044,16 +1066,26 @@
       const byLg = {}; picked.forEach(s=>s.lgs.forEach(l=>{ byLg[l]=s; }));
       const lgs = Object.keys(byLg).join(',');
       if(!lgs) return;
+      let failed=0;
       const reqs = days.map(d=>
         fetch('/api/scores?league='+lgs+'&date='+d+(lgs.includes('college-football')&&cfInfo().g!=='80'?'&group='+cfInfo().g:''),{cache:'no-store'})
-          .then(r=>r.ok?r.json():{games:[]}).catch(()=>({games:[]})));
+          .then(r=>{ if(!r.ok) throw 0; return r.json(); }).catch(()=>{ failed++; return {games:[]}; }));
       const results = await Promise.all(reqs);
       if(view()!==asked) return; // user switched sport/level/day meanwhile; ignore this late reply
+      // No connection: show the games saved the last time this view loaded, and say so.
+      if(failed===reqs.length){
+        const saved=savedGames(asked);
+        setOffline(true, saved && saved.t);
+        if(saved && !demoMode){ liveGames=saved.games; updatePips(); applyDemo(); render(); }
+        return;
+      }
+      setOffline(false);
       const byId = new Map();
       results.forEach(data=>(data.games||[]).forEach(g=>{ const k=g.lg+':'+g.id, s=byLg[g.lg]; if(s && g.id!=null && !byId.has(k)){ g._sport=s.sp; g._sportLbl=s.lbl; g._emoji=s.e; byId.set(k,g); } }));
       // The feed sometimes spells networks "Fox" or "Espn"; use the app's names so channel numbers match.
       byId.forEach(g=>{ if(Array.isArray(g.watch)) g.watch=g.watch.map(w=>{ const u=String(w.s||'').toUpperCase(); return !w.stream && BROADCAST.includes(u) ? {...w, s:u} : w; }); });
       liveGames = [...byId.values()].map(g=>{ const t=g.startDay?{time:'All day',ap:''}:g.startISO?fmtTime(g.startISO):{time:'',ap:''}; return Object.assign({fav:false}, g, {time:t.time, ap:t.ap}); });
+      saveGames(asked, liveGames);
       updatePips();
       if(!demoMode){ applyDemo(); render(); }
     }catch(e){ /* keep whatever we have; demo mode still works offline */ }
@@ -1061,6 +1093,8 @@
   (function(){ const s=document.getElementById('splash'); if(!s) return;
     s.addEventListener('animationend',e=>{ if(e.animationName==='splashbg') s.style.display='none'; }); })();
 
+  if('serviceWorker' in navigator && /^https:$/.test(location.protocol)) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  if(navigator.onLine===false) setOffline(true);
   (function(){ const brand=document.querySelector('.brandmark'), show=document.getElementById('logoShow');
     if(brand&&show){ brand.onclick=()=>show.classList.add('show'); show.onclick=()=>show.classList.remove('show'); } })();
 
