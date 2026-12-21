@@ -54,6 +54,28 @@ section h2{font-size:28px;margin:0 0 18px}
 .qa{border-top:1px solid var(--border);padding:16px 0}
 .qa h3{margin:0 0 4px;font-size:16px}
 .qa p{margin:0}
+.contact{padding:44px 0}
+.contact .sub{color:var(--fg-muted);max-width:720px;margin:-8px 0 18px}
+.cform{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:720px;display:grid;gap:12px;position:relative}
+.cform label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.cform small{color:var(--fg-subtle);font-weight:400}
+.cform input:not([type=radio]),.cform textarea{font:inherit;font-weight:400;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+.cform input:focus,.cform textarea:focus{outline:2px solid var(--primary);outline-offset:1px}
+.cform textarea{resize:vertical}
+.ctype{display:flex;flex-wrap:wrap;gap:8px}
+.ctype label{display:block;cursor:pointer;position:relative}
+.ctype input{position:absolute;opacity:0;pointer-events:none}
+.ctype span{display:inline-block;padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--muted);color:var(--fg-muted);font-weight:600}
+.ctype input:checked+span{background:var(--primary);border-color:var(--primary);color:#0b0f14}
+.ctype input:focus-visible+span{outline:2px solid var(--fg);outline-offset:2px}
+.cform .hint{margin:0;color:var(--fg-muted);font-size:14px}
+.crow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cform .hp{position:absolute;left:-9999px;width:1px;height:1px}
+.cbtn{justify-self:start;font:inherit;font-weight:700;background:var(--green);color:#0b0f14;border:0;border-radius:10px;padding:11px 22px;cursor:pointer}
+.cbtn:disabled{opacity:.6;cursor:default}
+.cstatus{margin:0;color:var(--green);font-size:14px;min-height:1em}
+.cstatus.bad{color:#ff8a8a}
+@media (max-width:620px){.crow{grid-template-columns:1fr}}
 footer{border-top:1px solid var(--border);padding:26px 0;color:var(--fg-subtle);font-size:13px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 footer a{color:var(--fg-muted);margin-left:16px;text-decoration:none}

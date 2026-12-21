@@ -26,7 +26,8 @@
       <span class="store soon"><small>Coming soon on</small><strong>Google Play</strong></span>
       <span class="store soon"><small>Coming soon on the</small><strong>App Store</strong></span>
     </div>
-    <a class="web-link" href="/">Try it now in your browser ›</a>
+    <a class="web-link" href="/">Try it now in your browser ›</a><br>
+    <a class="web-link" href="#contact">Have an Android phone? Help us test it ›</a>
   </div>
   <div class="slides" role="group" aria-roledescription="slideshow" aria-label="App screens">
     <button class="arrow" type="button" data-step="-1" aria-label="Previous screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4v16L6 12z"/></svg></button>
@@ -60,6 +61,27 @@
   <h2>Free, with an option to go ad-free</h2>
   <p>GameDay Radar is free to use and shows a small banner ad at the bottom of the screen. No pop-up ads. An optional subscription will remove ads entirely. Some "watch" and "start free trial" links to streaming services are affiliate links: if you sign up through them we may earn a commission, at no extra cost to you.</p>
 </div></section>
+<section class="contact" id="contact"><div class="wrap">
+  <h2>Help make GameDay Radar better</h2>
+  <p class="sub">Test the Android app before it launches, tell us about a problem, or suggest an idea. It all goes to the same inbox, and we read everything.</p>
+  <form class="cform" id="cform" novalidate>
+    <div class="ctype" role="radiogroup" aria-label="What is this about?">
+      <label><input type="radio" name="type" value="tester" checked><span>📱 Be an Android tester</span></label>
+      <label><input type="radio" name="type" value="problem"><span>🐞 Report a problem</span></label>
+      <label><input type="radio" name="type" value="idea"><span>💡 Suggest an idea</span></label>
+    </div>
+    <p class="hint" id="chint"></p>
+    <div class="crow">
+      <label><span>Your name <small>(optional)</small></span><input name="name" autocomplete="name" maxlength="80"></label>
+      <label><span id="clabEmail">Your email</span><input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+    </div>
+    <label><span>Phone or tablet <small>(optional)</small></span><input name="device" maxlength="80" placeholder="For example: Pixel 8, Galaxy S24, Chrome on a PC"></label>
+    <label><span id="clabMsg">Message</span><textarea name="message" rows="4" maxlength="3000"></textarea></label>
+    <input class="hp" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="cbtn" type="submit" id="csend">Send</button>
+    <p class="cstatus" id="cstatus" role="status"></p>
+  </form>
+</div></section>
 </main>
 <footer><div class="wrap">
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
@@ -79,6 +101,53 @@
     track.onscroll = () => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== now && slides[i]) { now = i; mark(); } };
     addEventListener('resize', () => track.scrollTo({ left: now * track.clientWidth }));
     mark();
+  })();
+
+  // Contact form: tester sign-ups, problems and ideas, all to gamedayradarapp@gmail.com.
+  // With a Web3Forms access key it sends directly; without one it opens a pre-filled email instead.
+  (() => {
+    const ACCESS_KEY = window.GDR_FORM_KEY || "";   // Web3Forms key for gamedayradarapp@gmail.com (meant to be public)
+    const TO = "gamedayradarapp@gmail.com";
+    const f = document.getElementById("cform"), st = document.getElementById("cstatus"), btn = document.getElementById("csend");
+    const T = {
+      tester: { hint: "Use the Google (Gmail) account that's on your Android phone or tablet. We'll add you to the test and email you a link to install the app from Google Play.", email: "Your Gmail on Android", msg: "Anything you'd like us to know? (optional)", need: false, subj: "Android tester sign-up" },
+      problem: { hint: "Tell us what you were doing and what went wrong. The game or screen you were on helps a lot.", email: "Your email, so we can follow up", msg: "What happened?", need: true, subj: "Problem report" },
+      idea: { hint: "What would make the app more useful for you?", email: "Your email, so we can follow up", msg: "Your idea", need: true, subj: "Suggestion" }
+    };
+    const type = () => f.type.value, say = (t, bad) => { st.textContent = t; st.classList.toggle("bad", !!bad); };
+    function show() { const t = T[type()];
+      document.getElementById("chint").textContent = t.hint;
+      document.getElementById("clabEmail").textContent = t.email;
+      document.getElementById("clabMsg").textContent = t.msg;
+      f.message.required = t.need; say(""); }
+    f.addEventListener("change", e => { if (e.target.name === "type") show(); });
+    if (location.hash === "#problem" || location.hash === "#idea") f.type.value = location.hash.slice(1);
+    show();
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); const t = T[type()];
+      const email = f.email.value.trim(), msg = f.message.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("Please enter a valid email address.", true); f.email.focus(); return; }
+      if (t.need && !msg) { say("Please add a short message.", true); f.message.focus(); return; }
+      if (f.botcheck.value) return;
+      const fields = { Type: t.subj, Name: f.name.value.trim(), Email: email, Device: f.device.value.trim(), Message: msg };
+      if (!ACCESS_KEY) {
+        const body = Object.entries(fields).filter(([k, v]) => v).map(([k, v]) => k + ": " + v).join("\n");
+        window.lastMailto = "mailto:" + TO + "?subject=" + encodeURIComponent("GameDay Radar: " + t.subj) + "&body=" + encodeURIComponent(body);
+        location.href = window.lastMailto;
+        say("Your email app should open with this filled in. Just press Send there. If nothing opens, email us at " + TO + ".");
+        return;
+      }
+      btn.disabled = true; say("Sending…");
+      try {
+        const r = await fetch("https://api.web3forms.com/submit", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ access_key: ACCESS_KEY, subject: "GameDay Radar: " + t.subj, from_name: "GameDay Radar website", replyto: email, ...fields }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.success) throw 0;
+        const wasTester = type() === "tester"; f.reset(); show();
+        say(wasTester ? "Thanks! You're on the list. We'll email you a link when the test opens." : "Thanks! We got your message.");
+      } catch (err) { say("Sorry, that didn't send. Please try again, or email us at " + TO + ".", true); }
+      btn.disabled = false;
+    });
   })();
 </script>
 </body>
