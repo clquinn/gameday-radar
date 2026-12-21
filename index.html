@@ -195,6 +195,9 @@
   .confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;}
   .thanks{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:10000;background:var(--card);border:1px solid var(--success);border-radius:16px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);transition:opacity .5s;max-width:300px;}
   .thanks b{display:block;font-size:18px;margin-bottom:4px;} .thanks span{color:var(--fg-muted);font-size:13.5px;} .thanks.out{opacity:0;}
+  .loadrow{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--fg-subtle);font-size:13.5px;padding:34px 0;}
+  .loadrow .spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
   .placerow .pico{width:38px;height:38px;border-radius:10px;background:var(--muted);display:grid;place-items:center;font-size:17px;}
   .placerow .ptxt{flex:1;} .placerow .ptxt b{font-size:14px;font-weight:700;display:block;} .placerow .ptxt small{color:var(--fg-subtle);font-size:11.5px;}
   .placerow .ptag{font-size:9.5px;font-weight:800;text-transform:uppercase;color:var(--primary);border:1px solid var(--primary);border-radius:5px;padding:2px 6px;} .placerow .chk{color:var(--success);font-size:18px;}
@@ -263,6 +266,7 @@
     </div>
     <div class="pickcard hidden" id="pickCard"><div><b>What TV service do you have?</b><small>Pick your services to see your channel numbers and what’s included for you.</small></div><button class="watchbtn" id="pickGo">Pick</button><button class="pickx" id="pickNo" aria-label="Not now">✕</button></div>
     <div class="count" id="count"></div>
+    <div class="loadrow hidden" id="loadRow" role="status"><span class="spin" aria-hidden="true"></span>Getting the latest games…</div>
     <div class="list" id="list"></div>
     <div class="foot">Showing real games from the live feed. Turn on Demo mode in Settings ⚙ to preview sample live scores.</div>
   </div>
@@ -882,6 +886,7 @@
 
   function wire(id){const t=document.getElementById(id);t.onclick=()=>{t.classList.toggle('on');applyFilters();};return t;}
   const freeT=wire('freeToggle'),teamsT=wire('teamsToggle');
+  var liveLoading=0;   // how many live-feed requests are still out (var: used before fetchLive is defined)
   const allT=document.getElementById('allToggle');
   allT.classList.toggle('on', allMode);
   allT.onclick=()=>{ allMode=!allMode; allT.classList.toggle('on',allMode); try{localStorage.setItem('gdr_all',JSON.stringify(allMode));}catch(e){} render(); if(!demoMode) fetchLive(); };
@@ -896,7 +901,10 @@
     document.querySelectorAll('.sportbanner').forEach(bn=>{ let vis=false,el=bn.nextElementSibling;
       while(el && !el.classList.contains('sportbanner')){ if(el.classList.contains('game')&&!el.classList.contains('hidden')){vis=true;break;} el=el.nextElementSibling; }
       bn.classList.toggle('hidden',!vis); });
-    document.getElementById('count').textContent=n+" "+lbl+" game"+(n===1?"":"s")+" today";}
+    // While the live feed is still answering, an empty list means "not here yet", not "no games"
+    const waiting=liveLoading>0 && n===0;
+    document.getElementById('loadRow').classList.toggle('hidden',!waiting);
+    document.getElementById('count').textContent=waiting?'':n+" "+lbl+" game"+(n===1?"":"s")+" today";}
   function setStatus(v,save){ statusFilter=v;
     document.querySelectorAll('#statusseg button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
     document.querySelectorAll('#statusDefault button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
@@ -1015,6 +1023,10 @@
   function tzAbbr(){ try{ return new Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value; }catch(e){ return ''; } }
   async function fetchLive(){
     if(!/^https?:$/.test(location.protocol)) return; // only when served over http(s)
+    liveLoading++; try{ applyFilters(); }catch(e){}
+    try{ await fetchLiveNow(); } finally { liveLoading=Math.max(0,liveLoading-1); try{ applyFilters(); }catch(e){} }
+  }
+  async function fetchLiveNow(){
     const view=()=>[allMode,curLevel,curSport,genderPref,liveDate,cfPick].join('|'), asked=view();
     try{
       // Always request the selected day explicitly (not sending a date makes the feed
