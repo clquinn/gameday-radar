@@ -5,7 +5,8 @@ Sources, both free and in the public domain, from the National Center for Educat
   private schools  Private School Survey, 2023-24, plus schools that skipped it but answered in 2021-22 or 2019-20
 Kept: open schools with a 12th grade and at least 20 students in grades 9-12.
 Left out: fully online, alternative and special education schools.
-Each school: [id, name, city, zip, county, latitude, longitude, students in 9-12, "public"/"private"]
+Each school: [id, name, city, zip, county, latitude, longitude, students in 9-12, "public"/"private", street, website]
+(street and website are "" when the list does not have them)
 """
 import csv, io, json, os, re, time, urllib.parse, urllib.request, zipfile
 PUB = "https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2122/MapServer/0/query?"
@@ -35,6 +36,12 @@ def title(s):
         s = re.sub(r"\bJserra\b", "JSerra", s)
         s = s[:1].upper() + s[1:]
     return s
+def street(v):
+    v = str(v or "").strip()
+    return title(v) if v and v.lower() not in ("none", "n/a") and not v.lower().startswith(("po box", "p.o.", "p o box")) else ""
+def site(v):
+    v = str(v or "").strip().rstrip("/")
+    return v if re.match(r"^(https?://)?[\w.-]+\.[a-z]{2,}(/\S*)?$", v, re.I) else ""
 def school(s):
     s = re.sub(r"\b(H\.?\s?S\.?|Hs|High Sch|Sr High|Senior High)$", lambda m: "Senior High School" if m.group(0).lower().startswith(("sr", "senior")) else "High School", title(s))
     return s + " School" if re.search(r"\bHigh$", s) else s
@@ -50,7 +57,7 @@ def add(st, row, older=False):
     if key not in group or group[key][7] < row[7]: group[key] = row
 
 seen = 0; offset = 0
-fields = "NCESSCH,SCH_NAME,LCITY,LSTATE,LZIP,NMCNTY,VIRTUAL,STATUS,SCHOOL_TYPE_TEXT,G09,G10,G11,G12,LATCOD,LONCOD"
+fields = "*"   # every field, so the street address and website come along when the layer has them
 while True:
     d = json.loads(get(PUB + urllib.parse.urlencode(dict(where="G12 > 0", outFields=fields, returnGeometry="false", orderByFields="OBJECTID", resultOffset=offset, resultRecordCount=2000, f="json"))))
     if "features" not in d: raise SystemExit("unexpected answer: " + json.dumps(d)[:300])
@@ -58,7 +65,7 @@ while True:
         seen += 1
         n = sum(num(a[g]) for g in ("G09", "G10", "G11", "G12"))
         if a["LSTATE"] in STATES and str(a["STATUS"]) in "13458" and a["VIRTUAL"] != "Full Virtual" and a["SCHOOL_TYPE_TEXT"] in ("Regular school", "Career and Technical School") and n >= MIN:
-            add(a["LSTATE"], [a["NCESSCH"], school(a["SCH_NAME"]), title(a["LCITY"]), str(a["LZIP"])[:5].zfill(5), re.sub(r" (County|Parish|Borough|Census Area|Municipality)$", "", a["NMCNTY"] or ""), round(a["LATCOD"] or 0, 4), round(a["LONCOD"] or 0, 4), n, "public"])
+            add(a["LSTATE"], [a["NCESSCH"], school(a["SCH_NAME"]), title(a["LCITY"]), str(a["LZIP"])[:5].zfill(5), re.sub(r" (County|Parish|Borough|Census Area|Municipality)$", "", a["NMCNTY"] or ""), round(a["LATCOD"] or 0, 4), round(a["LONCOD"] or 0, 4), n, "public", street(a.get("LSTREET1")), site(a.get("WEBSITE"))])
     offset += len(d["features"])
     if len(d["features"]) < 2000 and not d.get("exceededTransferLimit"): break
 print("public schools with a 12th grade:", seen)
@@ -73,13 +80,13 @@ for year, url in PSS:
         n = sum(num(a[g]) for g in ("P270", "P280", "P290", "P300")); st = a.get("PL_STABB", "").strip() or a["PSTABB"]
         if st in STATES and num(a["P300"]) > 0 and n >= MIN:
             added += 1
-            add(st, [a["PPIN"], school(a["PINST"]), title(a.get("PL_CIT", "").strip() or a["PCITY"]), (a.get("PL_ZIP", "").strip() or a["PZIP"])[:5].zfill(5), title(a["PCNTNM"]), round(float(a["LATITUDE" + yy] or 0), 4), round(float(a["LONGITUDE" + yy] or 0), 4), n, "private"], older=year != PSS[0][0])
+            add(st, [a["PPIN"], school(a["PINST"]), title(a.get("PL_CIT", "").strip() or a["PCITY"]), (a.get("PL_ZIP", "").strip() or a["PZIP"])[:5].zfill(5), title(a["PCNTNM"]), round(float(a["LATITUDE" + yy] or 0), 4), round(float(a["LONGITUDE" + yy] or 0), 4), n, "private", street(a.get("PL_ADD") or a.get("PADDRS")), ""], older=year != PSS[0][0])
     print("private survey", year, "rows", len(rows), "high schools added", added)
 
 # Schools that never answered the surveys, added by hand from their public addresses. 0 = enrollment unknown.
 for st, row in [
-    ("CA", ["X-mater-dei-santa-ana", "Mater Dei High School", "Santa Ana", "92707", "Orange", 33.7267, -117.8831, 0, "private"]),
-    ("CA", ["X-santa-margarita-catholic", "Santa Margarita Catholic High School", "Rancho Santa Margarita", "92688", "Orange", 33.6428, -117.5822, 0, "private"]),
+    ("CA", ["X-mater-dei-santa-ana", "Mater Dei High School", "Santa Ana", "92707", "Orange", 33.7267, -117.8831, 0, "private", "1202 W Edinger Ave", "materdei.org"]),
+    ("CA", ["X-santa-margarita-catholic", "Santa Margarita Catholic High School", "Rancho Santa Margarita", "92688", "Orange", 33.6428, -117.5822, 0, "private", "22062 Antonio Pkwy", "smhs.org"]),
 ]: add(st, row)
 
 os.makedirs("data/schools", exist_ok=True); index = {}

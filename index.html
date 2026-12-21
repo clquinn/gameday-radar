@@ -205,7 +205,16 @@
   .opt.on{border-color:var(--success);color:var(--fg);background:var(--success-bg);} .opt.on .ck{background:var(--success);border-color:var(--success);color:var(--primary-fg);}
   .savebtn{width:100%;border:0;background:var(--success);color:var(--primary-fg);font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:12px;cursor:pointer;margin-top:4px;}
   .schpick{margin:10px 0;} .schcount{font-size:13px;color:var(--fg-subtle);margin:-12px 0 10px;}
-  .schrow{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;margin-bottom:8px;color:var(--fg);font:inherit;cursor:pointer;}
+  .schrow{width:100%;display:flex;align-items:center;gap:4px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:0;margin-bottom:8px;color:var(--fg);}
+  .schrow .stx{background:none;border:0;color:inherit;font:inherit;text-align:left;padding:12px 4px 12px 13px;cursor:pointer;} .schrow .star{background:none;border:0;padding:12px 14px;cursor:pointer;}
+  .schrow .chev{color:var(--fg-subtle);font-size:18px;}
+  .sinfo h2{font-size:21px;margin:2px 0 4px;} .sinfo .smeta{color:var(--fg-subtle);font-size:13px;margin-bottom:14px;}
+  .sinfo .saddr{font-size:14px;line-height:1.5;margin-bottom:12px;}
+  .sinfo .smap{width:100%;height:190px;border:1px solid var(--border);border-radius:12px;display:block;margin-bottom:14px;background:var(--muted);}
+  .sinfo .sbtns{display:grid;gap:9px;margin-bottom:12px;}
+  .sinfo .sbtn{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--fg);text-decoration:none;font:inherit;font-weight:700;font-size:14px;cursor:pointer;text-align:left;width:100%;}
+  .sinfo .sbtn small{display:block;font-weight:400;color:var(--fg-subtle);font-size:12px;} .sinfo .sbtn .go{margin-left:auto;color:var(--fg-subtle);}
+  .sinfo .sbtn.saved{border-color:var(--warning);}
   .schrow .stx{flex:1;min-width:0;} .schrow b{display:block;font-size:14px;} .schrow small{color:var(--fg-subtle);font-size:12px;}
   .schrow .star{font-size:22px;line-height:1;color:var(--fg-subtle);} .schrow[aria-pressed="true"] .star{color:var(--warning);}
   .infolinks{display:grid;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
@@ -320,6 +329,10 @@
       <div id="schoolList"></div>
       <button class="addrow hidden" id="schoolMore" style="width:100%;background:none;font:inherit">Show more</button>
     </div>
+  </div>
+  <div class="panel" id="schoolInfo">
+    <div class="phead"><div class="back" data-close>‹</div><div class="pt">School</div></div>
+    <div class="pbody" id="schoolInfoBody"></div>
   </div>
 
   <dialog class="dlg" id="scholasticDlg" aria-labelledby="scholasticTitle">
@@ -1024,7 +1037,7 @@
     const all=await schGet(homeState()); let near=all.filter(s=>s[3]===myZip); if(!near.length) near=all.filter(s=>s[3].slice(0,3)===myZip.slice(0,3));
     return near.length?[5,6].map(i=>near.reduce((t,s)=>t+s[i],0)/near.length):null; }
   function schRow(s){ const on=mySchools.some(m=>m.id===s.id);
-    return `<button class="schrow" data-id="${schEsc(s.id)}" aria-pressed="${on}"><span class="stx"><b>${schEsc(s.name)}</b><small>${schEsc(s.city)}, ${s.st}${s.kind==='private'?' · Private':''}${s.mi!=null?' · '+(s.mi<10?s.mi.toFixed(1):Math.round(s.mi))+' mi':''}</small></span><span class="star" aria-hidden="true">${on?'★':'☆'}</span></button>`; }
+    return `<div class="schrow" data-id="${schEsc(s.id)}" aria-pressed="${on}"><button class="stx" data-open><b>${schEsc(s.name)}</b><small>${schEsc(s.city)}, ${s.st}${s.kind==='private'?' · Private':''}${s.mi!=null?' · '+(s.mi<10?s.mi.toFixed(1):Math.round(s.mi))+' mi':''}</small></button><button class="star" data-star aria-label="${on?'Remove from':'Save to'} your schools">${on?'★':'☆'}</button></div>`; }
   function drawSchools(){
     schEl('mySchoolsField').classList.toggle('hidden',!mySchools.length);
     schEl('mySchools').innerHTML=mySchools.map(schRow).join('');
@@ -1043,7 +1056,7 @@
         const dy=miles/69, dx=dy/Math.cos(here[0]*Math.PI/180);
         sts=Object.keys(schIndex.states).filter(k=>{ const b=schIndex.states[k].box; return here[0]>b[0]-dy&&here[0]<b[2]+dy&&here[1]>b[1]-dx&&here[1]<b[3]+dx; }); }
       const files=await Promise.all(sts.map(schGet)); if(run!==schRun) return;
-      schRows=files.flatMap((f,i)=>f.map(s=>({id:s[0],st:sts[i],name:s[1],city:s[2],zip:s[3],kind:s[8],mi:here?milesApart(here,[s[5],s[6]]):null})))
+      schRows=files.flatMap((f,i)=>f.map(s=>({id:s[0],st:sts[i],name:s[1],city:s[2],zip:s[3],kind:s[8],r:s,mi:here?milesApart(here,[s[5],s[6]]):null})))
         .filter(s=>(!near||s.mi<=miles)&&q.every(w=>(s.name+' '+s.city+' '+s.zip).toLowerCase().includes(w)));
       if(near) schRows.sort((a,b)=>a.mi-b.mi);
       drawSchools(); const n=schRows.length;
@@ -1056,10 +1069,41 @@
   schEl('schoolMode').onclick=e=>{ const b=e.target.closest('button'); if(b){ schMode=b.dataset.m; findSchools(); } };
   schEl('schoolMiles').onchange=schEl('schoolState').onchange=schEl('schoolQ').oninput=findSchools;
   schEl('schoolMore').onclick=()=>{ schShow+=100; drawSchools(); };
-  schEl('schools').addEventListener('click',e=>{ const b=e.target.closest('.schrow'); if(!b) return; const id=b.dataset.id;
+  function toggleSchool(id,st){
     if(mySchools.some(m=>m.id===id)) mySchools=mySchools.filter(m=>m.id!==id);
-    else { const {st,name,city,kind}=schRows.find(s=>s.id===id); mySchools.push({id,st,name,city,kind}); }
-    try{ localStorage.setItem('gdr_schools',JSON.stringify(mySchools)); }catch(e){} drawSchools(); });
+    else { const f=schRows.find(s=>s.id===id)||schOpen; if(!f) return; const {name,city,kind}=f; mySchools.push({id,st:f.st||st,name,city,kind}); }
+    try{ localStorage.setItem('gdr_schools',JSON.stringify(mySchools)); }catch(e){} drawSchools(); }
+  schEl('schools').addEventListener('click',e=>{ const row=e.target.closest('.schrow'); if(!row) return; const id=row.dataset.id;
+    if(e.target.closest('[data-star]')) toggleSchool(id); else if(e.target.closest('[data-open]')) openSchool(id); });
+
+  // ---- One school: where it is, a map, directions, its website and game schedule.
+  let schOpen=null;
+  async function openSchool(id){
+    let f=schRows.find(s=>s.id===id); const m=mySchools.find(x=>x.id===id);
+    if(!f||!f.r){ const st=(f&&f.st)||(m&&m.st); if(!st) return;
+      try{ const r=(await schGet(st)).find(x=>x[0]===id); if(!r) return; f={id,st,name:r[1],city:r[2],zip:r[3],kind:r[8],r}; }catch(e){ return; } }
+    schOpen=f; drawSchool(); const p=schEl('schoolInfo'); p.scrollTop=0; p.classList.add('open');
+  }
+  function drawSchool(){ const f=schOpen; if(!f) return; const r=f.r, lat=r[5], lon=r[6], street=r[9]||'', web=r[10]||'';
+    const on=mySchools.some(m=>m.id===f.id), place=`${f.city}, ${f.st} ${f.zip}`;
+    const q=encodeURIComponent, here=street?`${street}, ${place}`:`${f.name}, ${place}`;
+    const dir=`https://www.google.com/maps/dir/?api=1&destination=${q(here)}`;
+    const d=.008, map=`https://www.openstreetmap.org/export/embed.html?bbox=${lon-d*1.4},${lat-d},${lon+d*1.4},${lat+d}&layer=mapnik&marker=${lat},${lon}`;
+    const site=web?(/^https?:\/\//i.test(web)?web:'https://'+web):`https://www.google.com/search?q=${q(`${f.name} ${f.city} ${f.st}`)}`;
+    const sched=`https://www.google.com/search?q=${q(`${f.name} ${f.city} ${f.st} athletics schedule`)}`;
+    const kids=r[7]?`${Number(r[7]).toLocaleString()} students in grades 9–12`:'';
+    schEl('schoolInfoBody').innerHTML=`<div class="sinfo"><h2>${schEsc(f.name)}</h2>
+      <div class="smeta">${f.kind==='private'?'Private':'Public'} high school${kids?' · '+kids:''}${f.mi!=null?' · '+(f.mi<10?f.mi.toFixed(1):Math.round(f.mi))+' mi away':''}</div>
+      <div class="saddr">${street?schEsc(street)+'<br>':''}${schEsc(place)}${r[4]?'<br><span style="color:var(--fg-subtle)">'+schEsc(r[4])+' County</span>':''}</div>
+      <iframe class="smap" title="Map of ${schEsc(f.name)}" loading="lazy" src="${map}"></iframe>
+      <div class="sbtns">
+        <a class="sbtn" href="${dir}" target="_blank" rel="noopener">🧭<span>Directions<small>Opens in your maps app</small></span><span class="go">›</span></a>
+        <a class="sbtn" href="${sched}" target="_blank" rel="noopener">🗓️<span>Game schedule<small>Find this season's games</small></span><span class="go">›</span></a>
+        <a class="sbtn" href="${schEsc(site)}" target="_blank" rel="noopener">🌐<span>School website<small>${web?schEsc(web.replace(/^https?:\/\//i,'').replace(/\/$/,'')):'Search for it'}</small></span><span class="go">›</span></a>
+        <button class="sbtn ${on?'saved':''}" id="schoolSave">${on?'★':'☆'}<span>${on?'Saved to your schools':'Save to your schools'}<small>${on?'Tap to remove':'Keep it at the top of your list'}</small></span></button>
+      </div></div>`;
+    schEl('schoolSave').onclick=()=>{ toggleSchool(f.id,f.st); drawSchool(); };
+  }
   document.getElementById('scholasticOk').onclick=()=>schDlg.close();
   schDlg.onclick=e=>{ if(e.target===schDlg) schDlg.close(); };   // tap outside to close
 
