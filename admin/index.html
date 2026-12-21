@@ -72,9 +72,14 @@
         <p id="tvNote"></p>
       </div>
       <div class="tile">
+        <h2>Channel accuracy</h2>
+        <div class="big" id="cov">–</div>
+        <p id="covNote">Of the ZIP codes people open the app from: how many get their own area's channels, and how many borrow a nearby saved area (close, but a local channel number can be off).</p>
+      </div>
+      <div class="tile">
         <h2>Channel library</h2>
         <div class="big" id="lib">–</div>
-        <p>Areas and lineups already saved. Looking these up again is free, so the monthly lookups only go to new areas (or ones older than 6 months). New lookups stop at 90% of the limit.</p>
+        <p>Areas and lineups already saved. Looking these up again is free, so the monthly lookups only go to new areas (or ones older than 6 months). New lookups stop with 15 to spare, and a new ZIP next to a saved one borrows it instead.</p>
         <p id="last"></p>
       </div>
       <div class="tile pending">
@@ -126,6 +131,14 @@
     $('tvBar').firstElementChild.style.width = pct + '%';
     $('tvNote').textContent = `${t.left} left · ${t.areaLookups} area + ${t.lineupLookups} lineup lookups · resets ${day(t.resets)}` + (t.keySet ? '' : ' · TV Media key not set');
     $('lib').innerHTML = `${t.libraryAreas} <small>areas</small> · ${t.libraryLineups} <small>lineups</small>`;
+    const cv = d.coverage;
+    if (!cv) $('cov').innerHTML = '<small>Not set up yet</small>';
+    else if (!cv.zips) $('cov').innerHTML = '<small>No visits counted yet</small>';
+    else {
+      const pct = (n) => (100 * n / cv.zips).toFixed(cv.zips >= 1000 ? 2 : 1) + '%';
+      $('cov').innerHTML = `${pct(cv.own)} <small>own area</small>`;
+      $('covNote').textContent = `${cv.zips} ZIP codes so far · ${cv.own} own area · ${cv.nearby} borrowed a nearby area (${pct(cv.nearby)})` + (cv.none ? ` · ${cv.none} no data (${pct(cv.none)})` : '') + '.';
+    }
     loadConnections();
     $('last').textContent = t.lastLookup ? 'Last new lookup: ' + fmt(t.lastLookup) : 'No lookups yet.';
   }

@@ -78,6 +78,12 @@ async function dbPutLineup(lineupID, channels) {
   });
 }
 
+// Which ZIPs got their own lineup and which borrowed a nearby one, for the admin page. Best effort.
+function noteSeen(zip, src) {
+  const kind = src === "nearby" ? "nearby" : (src === "none" ? "none" : "own");
+  sb("rpc/gd_seen", { method: "POST", body: { p_zip: zip, p_src: kind } }).catch(() => {});
+}
+
 // ---- TV Media ----------------------------------------------------------------
 function getCached(key) { const e = cache.get(key); return (e && Date.now() - e.ts < TTL_MS) ? e.data : null; }
 function setCached(key, data) { cache.set(key, { ts: Date.now(), data }); return data; }
@@ -196,7 +202,9 @@ export default async function handler(req, res) {
       keep(r);
       return res.status(200).json({ ok: true, lineup, ...r });
     }
-    const r = await getLineups(zip, savedOnly);
+    let r;
+    try { r = await getLineups(zip, savedOnly); } catch (e) { if (!savedOnly) noteSeen(zip, "none"); throw e; }
+    if (!savedOnly) noteSeen(zip, r.src);
     keep(r);
     return res.status(200).json({ ok: true, zip, ...r });
   } catch (e) {
