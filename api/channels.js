@@ -10,8 +10,10 @@
 //
 // Protecting the plan's monthly lookups:
 //   - saved areas are reused for 6 months before being looked up again
-//   - at 90% of the month's limit, new lookups stop and the app uses what is saved
-//     (an old copy, or the closest saved ZIP) until the 1st
+//   - a new ZIP near one already saved (same first three digits) uses that one: no lookup
+//   - new lookups stop with a safety margin left (default: after 35 of 50), because TV Media
+//     also counts calls this library never saved (failed calls, ones from before it existed)
+//   - after that the app uses what is saved (an old copy, or the closest saved ZIP) until the 1st
 //
 // Endpoints:
 //   GET /api/channels?zip=92691                    -> providers (lineups) available in that ZIP
@@ -21,6 +23,7 @@
 // Vercel env vars:
 //   TVMEDIA_API_KEY         needed only to look up new areas. Never returned.
 //   TVMEDIA_MONTHLY_LIMIT   lookups in the plan per month (default 50)
+//   TVMEDIA_RESERVE         lookups to always leave unused, for ones we can't count (default 15)
 
 const BASE = "https://api.tvmedia.ca/tv/v4";
 const TTL_MS = 24 * 60 * 60 * 1000;          // in-memory copy: a day
@@ -86,7 +89,8 @@ async function checkBudget() {
   const q = "&refreshed_at=gte." + encodeURIComponent(since);
   const [a, l] = await Promise.all([sb("gd_tv_area?select=zip" + q), sb("gd_tv_lineup?select=lineup_id" + q)]);
   const limit = Number(process.env.TVMEDIA_MONTHLY_LIMIT) || 50;
-  if (a.length + l.length >= Math.floor(limit * 0.9)) throw new Error("monthly_limit");
+  const reserve = process.env.TVMEDIA_RESERVE != null ? Number(process.env.TVMEDIA_RESERVE) : 15;
+  if (a.length + l.length >= limit - reserve) throw new Error("monthly_limit");
 }
 
 // Two people asking for the same new thing at once share one lookup.
@@ -113,6 +117,11 @@ async function getLineups(zip, savedOnly) {
   if (hit) return { cached: true, src: "mem", providers: hit };
   const db = await dbGetArea(zip);           // if the library is down, stop here rather than spend a lookup
   if (db && db.fresh) return { cached: true, src: "db", providers: setCached(ck, db.data) };
+  // Never saved, but a ZIP close by is: use it rather than spend a lookup. Same companies, almost always.
+  if (!db) {
+    const near = await dbGetNearby(zip);
+    if (near) return { cached: true, src: "nearby", nearZip: near.zip, providers: near.providers };
+  }
   try {
     if (savedOnly) throw new Error("not_saved");
     return await once(ck, async () => {
@@ -131,8 +140,6 @@ async function getLineups(zip, savedOnly) {
     });
   } catch (e) {
     if (db) return { cached: true, src: "old", providers: db.data };
-    const near = await dbGetNearby(zip);
-    if (near) return { cached: true, src: "nearby", nearZip: near.zip, providers: near.providers };
     throw e;
   }
 }
