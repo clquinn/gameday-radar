@@ -201,6 +201,8 @@
   .confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;}
   .thanks{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:10000;background:var(--card);border:1px solid var(--success);border-radius:16px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);transition:opacity .5s;max-width:300px;}
   .thanks b{display:block;font-size:18px;margin-bottom:4px;} .thanks span{color:var(--fg-muted);font-size:13.5px;} .thanks.out{opacity:0;}
+  .guidelink{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--fg);text-decoration:none;font-size:14px;}
+  .guidelink small{display:block;color:var(--fg-subtle);font-size:12px;} .guidelink .go{margin-left:auto;color:var(--fg-subtle);}
   .loadrow{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--fg-subtle);font-size:13.5px;padding:34px 0;}
   .loadrow .spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
@@ -786,6 +788,9 @@
         +offers.map(o=>`<div class="streamrow"><div class="s">${o.n}<small style="display:block;margin-top:2px;color:var(--fg-subtle);font-weight:400">${o.c==='some'?'Carries this channel in some cities':'Live TV subscription'}</small></div>${watchBtn(o.n,false)}</div>`).join('')
         +`<div class="hint" style="font-size:12px;color:var(--fg-subtle);margin-top:8px">Local channels depend on your area and plan. We may earn a commission if you sign up.</div></div>`;
     }
+    // Going to the game? Link the stadium guide when we have one for this venue.
+    const guide=g.venue&&STADIUM_GUIDES.find(x=>x.m.test(g.venue));
+    if(guide) html+=`<div class="sect"><a class="guidelink" href="${guide.url}">🏟️<span><b>${guide.name} guide</b><small>Directions, parking, rideshare, food</small></span><span class="go">›</span></a></div>`;
     document.getElementById('detailBody').innerHTML=html;
     document.querySelectorAll('#detailBody [data-team]').forEach(el=>el.onclick=()=>{
       const t=el.dataset.team;
@@ -934,6 +939,7 @@
   let curSport=savedSport(curLevel)||'hockey';
   // College football: every FBS game, the Top 25, one conference, or FCS (Settings → College football).
   // g = the feed's group: 80 FBS, 81 FCS, else a conference.
+  const STADIUM_GUIDES=[{m:/sofi stadium/i,name:'SoFi Stadium',url:'/stadiums/sofi/'}];   // more stadiums get added here
   const TOP25_LGS=new Set(['college-football','mens-college-basketball','womens-college-basketball']);   // sports with a weekly Top 25
   const CF_PICKS=[
     {v:'all',l:'All FBS games (big schools)',g:'80'},{v:'top25',l:'Top 25 only (football and basketball)',g:'80'},
