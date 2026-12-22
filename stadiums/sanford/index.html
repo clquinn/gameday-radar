@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sanford Stadium guide — GameDay Radar</title>
+<meta name="description" content="Sanford Stadium game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Sanford Stadium</h1>
+<button type="button" class="favbtn" data-fav="sanford" data-name="Sanford Stadium" aria-pressed="false"><span class="st">☆</span><span class="lbl">Add to my stadiums</span></button>
+<p class="lead">Sanford Dr &amp; Field St, Athens, GA 30602 · Home of the Georgia Bulldogs</p>
+
+<iframe class="smap" title="Map of Sanford Stadium" loading="lazy"
+  src="https://maps.google.com/maps?q=Sanford+Stadium%2C+Sanford+Dr+%26+Field+St%2C+Athens%2C+GA+30602&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Sanford+Stadium%2C+Sanford+Dr+%26+Field+St%2C+Athens%2C+GA+30602" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  Park at the East Campus Parking Deck and take the free shuttle to Gate 6. Every seat in the stadium can be reached from Gate 6.
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>A small number of single-game passes go on sale through ParkMobile, first come, first served. Stadium-area parking starts at about $30.</li>
+  <li>The <b>East Campus Parking Deck</b> (by the Ramsey Center) is first come, first served. If it fills, overflow parking opens at the Intramural Fields.</li>
+  <li>After the game, police send traffic toward the Georgia 10 Loop to get out of Athens.</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li>Uber and Lyft can drop you near campus and downtown Athens. Expect heavy traffic and road closures around the stadium.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li><b>Free shuttles</b> run from the East Campus Deck to Gate 6 starting 5½ hours before kickoff, and again after the game.</li>
+  <li>Athens-Clarke County Transit routes 9, 12, 14 and 26 stop at the Tate Center, a minute's walk from the stadium.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>Open air. The famous hedges ring the field, and the stadium sits on central campus, steps from downtown Athens.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Sanford+Stadium+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<h2>Food and drink</h2>
+<ul>
+  <li>Downtown Athens, next to campus, has plenty of bars and restaurants for before and after the game.</li>
+</ul>
+
+<p class="soon">More for this stadium is on the way: the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://tps.uga.edu/parking/football" target="_blank" rel="noopener">UGA football parking</a> · <a href="https://georgiadogs.com/sports/2018/8/6/football-gameday-faq" target="_blank" rel="noopener">Georgia game day FAQ</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+<script>
+// My stadiums: tap the star to save a stadium on this device. Saved ones go to the top of the stadium list.
+(function(){
+  var KEY='gdr_fav_stadiums';
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(_){}}
+  function paint(){
+    var f=load();
+    document.querySelectorAll('[data-fav]').forEach(function(b){
+      var on=f.indexOf(b.getAttribute('data-fav'))>=0;
+      b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);
+      var st=b.querySelector('.st');if(st)st.textContent=on?'\u2605':'\u2606';
+      var l=b.querySelector('.lbl');if(l)l.textContent=on?'In my stadiums':'Add to my stadiums';
+      if(!l)b.setAttribute('aria-label',(on?'Remove ':'Add ')+b.getAttribute('data-name')+(on?' from':' to')+' my stadiums');
+    });
+    var box=document.getElementById('myfavs');
+    if(box){
+      var list=box.querySelector('.slist');list.innerHTML='';
+      f.forEach(function(slug){
+        var row=document.querySelector('.allrows .srow[data-slug="'+slug+'"]');
+        if(row)list.appendChild(row.cloneNode(true));
+      });
+      box.hidden=!list.children.length;
+    }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-fav]');if(!b)return;
+    e.preventDefault();var slug=b.getAttribute('data-fav'),f=load(),i=f.indexOf(slug);
+    if(i>=0)f.splice(i,1);else f.push(slug);save(f);paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galaxy Stadium (formerly Jones AT&amp;T Stadium) guide — GameDay Radar</title>
+<meta name="description" content="Galaxy Stadium (formerly Jones AT&amp;T Stadium) game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Galaxy Stadium (formerly Jones AT&amp;T Stadium)</h1>
+<button type="button" class="favbtn" data-fav="galaxy-stadium-lubbock" data-name="Galaxy Stadium (formerly Jones AT&amp;T Stadium)" aria-pressed="false"><span class="st">☆</span><span class="lbl">Add to my stadiums</span></button>
+<p class="lead">2500 Broadway, Lubbock, TX 79409 · Home of the Texas Tech Red Raiders</p>
+
+<iframe class="smap" title="Map of Galaxy Stadium (formerly Jones AT&amp;T Stadium)" loading="lazy"
+  src="https://maps.google.com/maps?q=Galaxy+Stadium+%28formerly+Jones+AT%26T+Stadium%29%2C+2500+Broadway%2C+Lubbock%2C+TX+79409&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Galaxy+Stadium+%28formerly+Jones+AT%26T+Stadium%29%2C+2500+Broadway%2C+Lubbock%2C+TX+79409" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  Use one of the two rideshare spots, each about a 5-minute walk from Gate 1: 703 Flint Ave (west side) or 902 Akron Ave (east side).
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>Single-game parking has run about <b>$30</b> for surface lots and about $60 for the covered RaiderPark garage, just north of the stadium with a walkway over the freeway.</li>
+  <li>No RVs in on-campus lots. Arrive early; traffic builds near kickoff.</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li><b>West side:</b> 703 Flint Ave. <b>East side:</b> 902 Akron Ave. Both are about 0.3 miles from Gate 1.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li><b>Citibus Park-N-Ride</b> runs to the stadium before the game. Pay with the GoPass app.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>Open air, cashless everywhere inside. West Texas wind is part of the experience; bring a layer for night games.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Galaxy+Stadium+%28formerly+Jones+AT%26T+Stadium%29+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<p class="soon">More for this stadium is on the way: food inside, and the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://texastech.com/sports/2026/8/24/rideshare" target="_blank" rel="noopener">Texas Tech: rideshare</a> · <a href="https://texastech.com/sports/2026/3/30/citibus-park-ride" target="_blank" rel="noopener">Texas Tech: Park-N-Ride</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+<script>
+// My stadiums: tap the star to save a stadium on this device. Saved ones go to the top of the stadium list.
+(function(){
+  var KEY='gdr_fav_stadiums';
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(_){}}
+  function paint(){
+    var f=load();
+    document.querySelectorAll('[data-fav]').forEach(function(b){
+      var on=f.indexOf(b.getAttribute('data-fav'))>=0;
+      b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);
+      var st=b.querySelector('.st');if(st)st.textContent=on?'\u2605':'\u2606';
+      var l=b.querySelector('.lbl');if(l)l.textContent=on?'In my stadiums':'Add to my stadiums';
+      if(!l)b.setAttribute('aria-label',(on?'Remove ':'Add ')+b.getAttribute('data-name')+(on?' from':' to')+' my stadiums');
+    });
+    var box=document.getElementById('myfavs');
+    if(box){
+      var list=box.querySelector('.slist');list.innerHTML='';
+      f.forEach(function(slug){
+        var row=document.querySelector('.allrows .srow[data-slug="'+slug+'"]');
+        if(row)list.appendChild(row.cloneNode(true));
+      });
+      box.hidden=!list.children.length;
+    }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-fav]');if(!b)return;
+    e.preventDefault();var slug=b.getAttribute('data-fav'),f=load(),i=f.indexOf(slug);
+    if(i>=0)f.splice(i,1);else f.push(slug);save(f);paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

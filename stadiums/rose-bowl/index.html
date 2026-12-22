@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rose Bowl Stadium guide — GameDay Radar</title>
+<meta name="description" content="Rose Bowl Stadium game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Rose Bowl Stadium</h1>
+<button type="button" class="favbtn" data-fav="rose-bowl" data-name="Rose Bowl Stadium" aria-pressed="false"><span class="st">☆</span><span class="lbl">Add to my stadiums</span></button>
+<p class="lead">1001 Rose Bowl Dr, Pasadena, CA 91103 · Home of the UCLA Bruins · hosts the Rose Bowl Game</p>
+
+<iframe class="smap" title="Map of Rose Bowl Stadium" loading="lazy"
+  src="https://maps.google.com/maps?q=Rose+Bowl+Stadium%2C+1001+Rose+Bowl+Dr%2C+Pasadena%2C+CA+91103&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Rose+Bowl+Stadium%2C+1001+Rose+Bowl+Dr%2C+Pasadena%2C+CA+91103" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  Rideshare can't drop you at the stadium. Get dropped at the Parsons lot in Old Town Pasadena and take the free shuttle, or ride Metro.
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>Stadium-area parking (Lot H and Brookside golf course) has been about <b>$25</b> ahead or $30 on game day for UCLA games; the Rose Bowl Game costs more. Buy ahead.</li>
+  <li><b>Parsons lot</b> in Old Town Pasadena (enter off Fair Oaks Ave; 100 W Walnut St) has been about $24, with a free shuttle to the stadium's Lot B.</li>
+  <li>Lots open about 6 hours before kickoff and close 90 minutes after the game.</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li><b>Drop-off and pick-up:</b> the Parsons lot in Old Town Pasadena, then the free shuttle to the stadium. Rideshare isn't allowed at the stadium itself on UCLA game days.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li><b>Metro A Line</b> to Memorial Park Station, then walk two blocks to the shuttle at Parsons. Fare is $1.75 each way. Shuttles start 3 hours before kickoff and run until 90 minutes after the game.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>Open air, with about 89,000 seats in one huge bowl in the Arroyo Seco. Bring sunscreen for day games and a layer for after sunset.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Rose+Bowl+Stadium+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<h2>Food and drink</h2>
+<ul>
+  <li>Old Town Pasadena, by the shuttle, is full of restaurants and sports bars.</li>
+</ul>
+
+<p class="soon">More for this stadium is on the way: the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://uclabruins.com/gameday-information" target="_blank" rel="noopener">UCLA game day A-Z</a> · <a href="https://www.metro.net/?p=139044" target="_blank" rel="noopener">Metro: Go Metro to the Rose Bowl</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+<script>
+// My stadiums: tap the star to save a stadium on this device. Saved ones go to the top of the stadium list.
+(function(){
+  var KEY='gdr_fav_stadiums';
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(_){}}
+  function paint(){
+    var f=load();
+    document.querySelectorAll('[data-fav]').forEach(function(b){
+      var on=f.indexOf(b.getAttribute('data-fav'))>=0;
+      b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);
+      var st=b.querySelector('.st');if(st)st.textContent=on?'\u2605':'\u2606';
+      var l=b.querySelector('.lbl');if(l)l.textContent=on?'In my stadiums':'Add to my stadiums';
+      if(!l)b.setAttribute('aria-label',(on?'Remove ':'Add ')+b.getAttribute('data-name')+(on?' from':' to')+' my stadiums');
+    });
+    var box=document.getElementById('myfavs');
+    if(box){
+      var list=box.querySelector('.slist');list.innerHTML='';
+      f.forEach(function(slug){
+        var row=document.querySelector('.allrows .srow[data-slug="'+slug+'"]');
+        if(row)list.appendChild(row.cloneNode(true));
+      });
+      box.hidden=!list.children.length;
+    }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-fav]');if(!b)return;
+    e.preventDefault();var slug=b.getAttribute('data-fav'),f=load(),i=f.indexOf(slug);
+    if(i>=0)f.splice(i,1);else f.push(slug);save(f);paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

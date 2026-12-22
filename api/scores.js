@@ -193,6 +193,8 @@ function mapEvent(ev, league) {
     b: team(home),
     watch: watchOn([comp, ev]),
     ...(comp.venue && comp.venue.fullName && { venue: String(comp.venue.fullName).slice(0, 80) }),   // for stadium guides
+    ...(comp.venue && comp.venue.address && comp.venue.address.city && {   // tells apart stadiums with the same name (e.g. Memorial Stadium)
+      venueCity: String(comp.venue.address.city + (comp.venue.address.state ? ", " + comp.venue.address.state : "")).slice(0, 60) }),
   };
   const off = calledOff(st);
   if (off) { g.off = off; g.status = "final"; return g; }
