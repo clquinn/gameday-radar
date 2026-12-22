@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     # GitHub's Mac in the cloud, so no Mac of our own is needed.
-    runs-on: macos-15
+    runs-on: macos-15-intel   # the Apple-chip Macs keep timing out in the queue (Dec 2026)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
