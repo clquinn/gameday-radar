@@ -17,6 +17,7 @@
 </div></header>
 
 <main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
 <p class="kicker">Stadium guide</p>
 <h1>SoFi Stadium</h1>
 <p class="lead">1001 Stadium Dr, Inglewood, CA 90301 · Home of the Los Angeles Rams and Los Angeles Chargers</p>
@@ -100,6 +101,13 @@
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
   <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
 </div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
 <script>
 // Real photos for the nearby spots, from Google Maps. Keeps the icon if there's no photo.
 document.querySelectorAll('.spot[data-place]').forEach(function(el){
