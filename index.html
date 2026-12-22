@@ -137,7 +137,7 @@
 
   .match{display:flex;align-items:center;gap:10px;}
   .team{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;}
-  .logo{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;letter-spacing:.3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92), inset 0 0 0 3.5px rgba(0,0,0,.2), 0 2px 7px rgba(0,0,0,.45);text-shadow:0 1px 2px rgba(0,0,0,.4);}
+  .logo{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;flex-shrink:0;color:#fff;letter-spacing:.3px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92), inset 0 0 0 3.5px rgba(0,0,0,.2), 0 2px 7px rgba(0,0,0,.45);text-shadow:0 1px 2px rgba(0,0,0,.4);}
   @keyframes winGlow{
     0%,100%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 2px rgba(34,197,94,.9),0 0 8px 2px rgba(34,197,94,.5);}
     50%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 3.5px rgba(0,0,0,.2),0 2px 7px rgba(0,0,0,.45),0 0 0 3px rgba(34,197,94,1),0 0 17px 6px rgba(34,197,94,.85);}
@@ -730,9 +730,9 @@
         <div class="grow"><div class="time">${g.time} <span class="ampm">${g.ap}</span>${LEAGUE_NAME[g.lg]?`<span class="lgname">${LEAGUE_NAME[g.lg]}</span>`:''}</div>
           <div class="right">${pill}<span class="star ${g.fav?'on':''}" data-star>${g.fav?'★':'☆'}</span></div></div>
         <div class="match">${isEvent(g)?`<div class="evt"><span class="ee">${g._emoji||'🏆'}</span><div><div class="et">${g.title}</div><div class="es">${g.sub||''}</div></div></div></div>`:`
-          <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c}">${g.a.ab}</div><div class="tname">${g.a.rank?`<b class="rk">${g.a.rank}</b> `:''}${g.a.name}<span>${sub(g.a)}</span></div></div>
+          <div class="team"><div class="logo${winA?' win':''}" style="background:${g.a.c};font-size:${abFs(g.a.ab,14)}px">${g.a.ab}</div><div class="tname">${g.a.rank?`<b class="rk">${g.a.rank}</b> `:''}${g.a.name}<span>${sub(g.a)}</span></div></div>
           <div class="mid">${icon?`<span class="spico">${icon}</span>`:''}${center}</div>
-          <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c}">${g.b.ab}</div><div class="tname">${g.b.rank?`<b class="rk">${g.b.rank}</b> `:''}${g.b.name}<span>${sub(g.b)}</span></div></div></div>`}
+          <div class="team"><div class="logo${winB?' win':''}" style="background:${g.b.c};font-size:${abFs(g.b.ab,14)}px">${g.b.ab}</div><div class="tname">${g.b.rank?`<b class="rk">${g.b.rank}</b> `:''}${g.b.name}<span>${sub(g.b)}</span></div></div></div>`}
         <div class="watch"><div class="wlabel"><span>Where to watch</span><span class="chev">All channels ›</span></div><div class="chips">${chips||'<span class="lgname" style="margin:0">No TV listed yet</span>'}</div>${black}</div></div>`;
     };
     let ord=games.map((g,i)=>i);
@@ -789,6 +789,8 @@
     return `<div class="sect"><h3>📡 Free on local TV</h3>${rows.map(r=>r.html).join('')}
       <div class="hint" style="font-size:12px;color:var(--fg-subtle);margin-top:8px">${mineAny?'You can watch this one free with an antenna or your TV service.':'Only in the two teams’ home areas. Everywhere else it’s streaming only.'}</div></div>`;
   }
+  // Team badges hold 3 letters comfortably; 4- and 5-letter ones (WASH, UMASS) get smaller type so they stay inside.
+  function abFs(ab,base){ const n=String(ab||'').length; return n<=3?base:n===4?Math.round(base*.78*10)/10:Math.round(base*.64*10)/10; }
   function openDetail(i){
     const g=games[i];const live=g.status==="live"&&g.score;
     const fin=g.status==="final"&&g.score;const dwA=fin&&g.score.a>g.score.b,dwB=fin&&g.score.b>g.score.a;
@@ -797,9 +799,9 @@
     const other=g.watch.filter(w=>!w.stream && !BROADCAST.includes(w.s)); // regional sports nets (MSG, Bally, etc.)
     let html=isEvent(g)?`<div style="text-align:center;margin-bottom:6px"><div style="font-size:30px">${g._emoji||'🏆'}</div><div style="font-weight:800">${g.title}</div><div style="color:var(--fg-subtle);font-size:13px">${[LEAGUE_NAME[g.lg],g.sub].filter(Boolean).join(' · ')}</div></div>`
       :`<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px">
-        <div class="logo${dwA?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.a.c};font-size:12px">${g.a.ab}</div>
+        <div class="logo${dwA?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.a.c};font-size:${abFs(g.a.ab,12)}px">${g.a.ab}</div>
         <div style="font-weight:800;text-align:center">${g.a.name} <span style="color:var(--fg-subtle);font-weight:600">vs</span> ${g.b.name}</div>
-        <div class="logo${dwB?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.b.c};font-size:12px">${g.b.ab}</div></div>`;
+        <div class="logo${dwB?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.b.c};font-size:${abFs(g.b.ab,12)}px">${g.b.ab}</div></div>`;
     if(live) html+=`<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 16px"><div style="font-size:28px;font-weight:800">${g.score.a} <span style="color:var(--fg-subtle)">–</span> ${g.score.b}</div><span class="pill live"><span class="dot"></span>${g.clock}</span></div>`;
     else if(g.off||!g.time) html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px;text-align:center">${g.off?g.off+' · ':''}${g.time} ${g.ap} ${g.startDay?'':tzAbbr()} · 📍 ${currentArea.name}</div>`;
     else html+=`<div class="kick"><div class="kday">${g.status==='final'?'Final':kickDay(g)}</div>
