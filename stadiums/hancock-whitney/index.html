@@ -20,6 +20,7 @@
 <nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
 <p class="kicker">Stadium guide</p>
 <h1>Hancock Whitney Stadium</h1>
+<button type="button" class="favbtn" data-fav="hancock-whitney" data-name="Hancock Whitney Stadium" aria-pressed="false"><span class="st">☆</span><span class="lbl">Add to my stadiums</span></button>
 <p class="lead">500 Stadium Dr, Mobile, AL 36688 · Home of the South Alabama Jaguars · hosts the 68 Ventures Bowl</p>
 
 <iframe class="smap" title="Map of Hancock Whitney Stadium" loading="lazy"
@@ -72,6 +73,39 @@ document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener(
   try{var r=document.referrer&&new URL(document.referrer);
     if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
 });});
+</script>
+<script>
+// My stadiums: tap the star to save a stadium on this device. Saved ones go to the top of the stadium list.
+(function(){
+  var KEY='gdr_fav_stadiums';
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(_){}}
+  function paint(){
+    var f=load();
+    document.querySelectorAll('[data-fav]').forEach(function(b){
+      var on=f.indexOf(b.getAttribute('data-fav'))>=0;
+      b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);
+      var st=b.querySelector('.st');if(st)st.textContent=on?'\u2605':'\u2606';
+      var l=b.querySelector('.lbl');if(l)l.textContent=on?'In my stadiums':'Add to my stadiums';
+      if(!l)b.setAttribute('aria-label',(on?'Remove ':'Add ')+b.getAttribute('data-name')+(on?' from':' to')+' my stadiums');
+    });
+    var box=document.getElementById('myfavs');
+    if(box){
+      var list=box.querySelector('.slist');list.innerHTML='';
+      f.forEach(function(slug){
+        var row=document.querySelector('.allrows .srow[data-slug="'+slug+'"]');
+        if(row)list.appendChild(row.cloneNode(true));
+      });
+      box.hidden=!list.children.length;
+    }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-fav]');if(!b)return;
+    e.preventDefault();var slug=b.getAttribute('data-fav'),f=load(),i=f.indexOf(slug);
+    if(i>=0)f.splice(i,1);else f.push(slug);save(f);paint();
+  });
+  paint();
+})();
 </script>
 </body>
 </html>

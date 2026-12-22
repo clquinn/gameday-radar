@@ -132,3 +132,13 @@ footer a{color:var(--fg-muted);margin-left:16px;text-decoration:none}
 .backbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-6px 0 14px;font-size:14px}
 .backbar a{color:var(--primary);text-decoration:none;font-weight:600;padding:6px 0}
 .backbar a.back{font-size:15px}
+/* My stadiums: star to save a stadium; saved ones show at the top of the list */
+.stadium .favbtn{display:inline-flex;align-items:center;gap:8px;margin:-2px 0 12px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--fg);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.stadium .favbtn .st,.stadium .favstar .st{color:#f5c542;font-size:18px;line-height:1}
+.stadium .favbtn.on{border-color:#f5c542;background:rgba(245,197,66,.12)}
+.stadium .srow{display:flex;align-items:stretch;gap:8px}
+.stadium .srow .sbtn{flex:1;min-width:0}
+.stadium .favstar{flex:0 0 48px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;padding:0}
+.stadium .favstar .st{font-size:22px}
+.stadium .favstar.on{border-color:#f5c542;background:rgba(245,197,66,.12)}
+.stadium #myfavs h2{color:#f5c542}

@@ -42,6 +42,40 @@ document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener(
 });});
 </script>"""
 
+FAVJS = """<script>
+// My stadiums: tap the star to save a stadium on this device. Saved ones go to the top of the stadium list.
+(function(){
+  var KEY='gdr_fav_stadiums';
+  function load(){try{var v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[];}catch(_){return [];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(_){}}
+  function paint(){
+    var f=load();
+    document.querySelectorAll('[data-fav]').forEach(function(b){
+      var on=f.indexOf(b.getAttribute('data-fav'))>=0;
+      b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);
+      var st=b.querySelector('.st');if(st)st.textContent=on?'\\u2605':'\\u2606';
+      var l=b.querySelector('.lbl');if(l)l.textContent=on?'In my stadiums':'Add to my stadiums';
+      if(!l)b.setAttribute('aria-label',(on?'Remove ':'Add ')+b.getAttribute('data-name')+(on?' from':' to')+' my stadiums');
+    });
+    var box=document.getElementById('myfavs');
+    if(box){
+      var list=box.querySelector('.slist');list.innerHTML='';
+      f.forEach(function(slug){
+        var row=document.querySelector('.allrows .srow[data-slug="'+slug+'"]');
+        if(row)list.appendChild(row.cloneNode(true));
+      });
+      box.hidden=!list.children.length;
+    }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-fav]');if(!b)return;
+    e.preventDefault();var slug=b.getAttribute('data-fav'),f=load(),i=f.indexOf(slug);
+    if(i>=0)f.splice(i,1);else f.push(slug);save(f);paint();
+  });
+  paint();
+})();
+</script>"""
+
 
 def li(items):
     return "<ul>\n" + "".join(f"  <li>{x}</li>\n" for x in items) + "</ul>\n"
@@ -80,6 +114,7 @@ def page(s):
     body = BACKBAR.format(extra='<a href="/stadiums/">All stadiums</a>') + f"""
 <p class="kicker">Stadium guide</p>
 <h1>{esc(name)}</h1>
+<button type="button" class="favbtn" data-fav="{slug}" data-name="{esc(name)}" aria-pressed="false"><span class="st">☆</span><span class="lbl">Add to my stadiums</span></button>
 <p class="lead">{esc(s["address"])} · {esc(s["teams"])}</p>
 
 {photo_html}<iframe class="smap" title="Map of {esc(name)}" loading="lazy"
@@ -154,6 +189,7 @@ def wrap(title, desc, body):
   <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
 </div></footer>
 {BACKJS}
+{FAVJS}
 </body>
 </html>
 """
@@ -162,18 +198,25 @@ def wrap(title, desc, body):
 def list_page(all_s):
     def rows_for(group):
         return "".join(
-            f'  <a class="sbtn" href="/stadiums/{s["slug"]}/">🏟️<span>{esc(s["name"])}<small>{esc(s["teams"].replace("Home of the ", ""))} · {esc(s["address"].split(",")[-2].strip())}</small></span><span class="go">›</span></a>\n'
+            f'  <div class="srow" data-slug="{s["slug"]}"><a class="sbtn" href="/stadiums/{s["slug"]}/">🏟️<span>{esc(s["name"])}<small>{esc(s["teams"].replace("Home of the ", ""))} · {esc(s["address"].split(",")[-2].strip())}</small></span><span class="go">›</span></a>'
+            f'<button type="button" class="favstar" data-fav="{s["slug"]}" data-name="{esc(s["name"])}" aria-pressed="false" aria-label="Add {esc(s["name"])} to my stadiums"><span class="st">☆</span></button></div>\n'
             for s in sorted((x for x in all_s if x.get("group", "NFL") == group), key=lambda s: s["name"].replace("The ", "")))
     body = BACKBAR.format(extra="") + f"""
 <p class="kicker">Stadium guides</p>
 <h1>Stadium guides</h1>
-<p class="lead">Parking, rideshare spots, public transit, seats and food for every NFL stadium, plus college bowl games and Top 25 teams.</p>
+<p class="lead">Parking, rideshare spots, public transit, seats and food for every NFL stadium, plus college bowl games and Top 25 teams. Tap the ☆ to put your stadiums at the top.</p>
+<section id="myfavs" hidden>
+<h2>★ My stadiums</h2>
+<div class="sbtns slist"></div>
+</section>
+<div class="allrows">
 <h2>NFL</h2>
 <div class="sbtns slist">
 {rows_for("NFL")}</div>
 <h2>College football</h2>
 <div class="sbtns slist">
 {rows_for("College")}</div>
+</div>
 <p class="updated">Something wrong or missing? <a href="/support#contact">Tell us</a>.</p>"""
     return wrap("Stadium guides — GameDay Radar",
                 "Game-day guides for every NFL stadium: parking, rideshare, transit, seats and food.", body)
