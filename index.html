@@ -202,6 +202,20 @@
   .confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;}
   .thanks{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:10000;background:var(--card);border:1px solid var(--success);border-radius:16px;padding:18px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);transition:opacity .5s;max-width:300px;}
   .thanks b{display:block;font-size:18px;margin-bottom:4px;} .thanks span{color:var(--fg-muted);font-size:13.5px;} .thanks.out{opacity:0;}
+  .kick{text-align:center;margin:4px 0 16px;}
+  .kick .kday{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--primary);}
+  .kick .ktime{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.01em;}
+  .kick .ktime span{font-size:15px;font-weight:700;color:var(--fg-muted);margin-left:5px;}
+  .kick .karea{color:var(--fg-subtle);font-size:12px;margin-top:3px;}
+  .guidecard{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px;border-radius:16px;text-decoration:none;color:var(--fg);
+    background:linear-gradient(135deg,rgba(61,204,142,.20),rgba(110,168,254,.14));border:1.5px solid var(--success);box-shadow:0 6px 22px rgba(61,204,142,.18);}
+  .guidecard:active{transform:scale(.99);}
+  .guidecard .gico{flex:0 0 56px;width:56px;height:56px;border-radius:14px;background:var(--success);color:#06281a;display:grid;place-items:center;}
+  .guidecard .gtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  .guidecard .gtag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--success);}
+  .guidecard b{font-size:16.5px;line-height:1.25;}
+  .guidecard small{color:var(--fg-muted);font-size:12px;line-height:1.4;}
+  .guidecard .gopen{flex:0 0 auto;background:var(--success);color:#06281a;font-weight:800;font-size:13px;border-radius:999px;padding:8px 12px;}
   .guidelink{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--fg);text-decoration:none;font-size:14px;}
   .guidelink small{display:block;color:var(--fg-subtle);font-size:12px;} .guidelink .go{margin-left:auto;color:var(--fg-subtle);}
   .loadrow{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--fg-subtle);font-size:13.5px;padding:34px 0;}
@@ -330,6 +344,9 @@
       <div class="field hidden" id="adPrivacy"><label>Ad privacy</label>
         <div class="hint">Review or change your ad consent choices.</div>
         <a class="soonrow" href="gamedayradar://ad-privacy" style="color:inherit;text-decoration:none"><span class="sico">🔒</span><span class="stx"><b>Ad privacy choices</b></span></a></div>
+      <div class="field"><label>Stadium guides</label>
+        <div class="hint">Parking, rideshare spots, transit and food for every NFL stadium.</div>
+        <div class="infolinks"><a href="/stadiums/">🏟️ All stadium guides</a></div></div>
       <div class="field"><label>Help &amp; info</label>
         <div class="infolinks"><a href="/support#contact">💬 Report a problem or suggest an idea</a><a href="/support">❓ Help &amp; FAQ</a><a href="/privacy">🔒 Privacy Policy</a><a href="/terms">📄 Terms of Use</a></div></div>
       <button class="savebtn" data-close>Save settings</button>
@@ -722,6 +739,15 @@
     applyFilters();
   }
 
+  // "Kickoff today", "Kickoff tomorrow" or "Kickoff Sat, Dec 27" for the game panel.
+  function kickDay(g){
+    if(g.startDay) return 'Starts';
+    if(!g.startISO) return 'Kickoff';
+    const d=new Date(g.startISO), t=new Date(); t.setHours(0,0,0,0);
+    const dd=new Date(d); dd.setHours(0,0,0,0); const n=Math.round((dd-t)/864e5);
+    const word=g._sport==='football'||g.lg==='nfl'||/football|soccer/.test(g.lg||'')?'Kickoff':'Starts';
+    return n===0?word+' today':n===1?word+' tomorrow':n===-1?word+' yesterday':word+' '+d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  }
   function openDetail(i){
     const g=games[i];const live=g.status==="live"&&g.score;
     const fin=g.status==="final"&&g.score;const dwA=fin&&g.score.a>g.score.b,dwB=fin&&g.score.b>g.score.a;
@@ -734,8 +760,17 @@
         <div style="font-weight:800;text-align:center">${g.a.name} <span style="color:var(--fg-subtle);font-weight:600">vs</span> ${g.b.name}</div>
         <div class="logo${dwB?' win':''}" style="width:34px;height:34px;border-radius:9px;background:${g.b.c};font-size:12px">${g.b.ab}</div></div>`;
     if(live) html+=`<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 16px"><div style="font-size:28px;font-weight:800">${g.score.a} <span style="color:var(--fg-subtle)">–</span> ${g.score.b}</div><span class="pill live"><span class="dot"></span>${g.clock}</span></div>`;
-    else html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px;text-align:center">${g.off?g.off+' · ':''}${g.time} ${g.ap} ${g.startDay?'':tzAbbr()} · 📍 ${currentArea.name}</div>`;
+    else if(g.off||!g.time) html+=`<div style="color:var(--fg-subtle);font-size:12px;margin-bottom:18px;text-align:center">${g.off?g.off+' · ':''}${g.time} ${g.ap} ${g.startDay?'':tzAbbr()} · 📍 ${currentArea.name}</div>`;
+    else html+=`<div class="kick"><div class="kday">${g.status==='final'?'Final':kickDay(g)}</div>
+      <div class="ktime">${g.status==='final'&&g.score?`${g.score.a} – ${g.score.b}`:`${g.time}<span>${g.ap}${g.startDay?'':' '+tzAbbr()}</span>`}</div>
+      <div class="karea">📍 ${currentArea.name}</div></div>`;
     if(g.blackout) html+=`<div class="blackout" style="margin-bottom:16px">⚠ This game may be blacked out in ${currentArea.name.split(',')[0]}</div>`;
+    // Going to the game? A big, easy-to-spot link to the stadium guide when we have one for this venue.
+    const guide=g.venue&&STADIUM_GUIDES.find(x=>x.m.test(g.venue));
+    if(guide) html+=`<a class="guidecard" href="${guide.url}">
+      <span class="gico" aria-hidden="true">${STADIUM_SVG}</span>
+      <span class="gtx"><span class="gtag">Stadium guide</span><b>${guide.name}</b><small>🅿️ Parking · 🚗 Uber spots · 🍔 Food · 🗺️ Map</small></span>
+      <span class="gopen">Open ›</span></a>`;
 
     if(!isEvent(g)) html+=`<div class="followwrap"><div class="followlbl">Follow a team — every game they play shows under ⭐ My teams</div><div class="followrow">
       <button class="followbtn ${myTeams.includes(g.a.ab)?'on':''}" data-team="${g.a.ab}"><span class="fs">${myTeams.includes(g.a.ab)?'★':'☆'}</span> ${g.a.name}</button>
@@ -789,9 +824,6 @@
         +offers.map(o=>`<div class="streamrow"><div class="s">${o.n}<small style="display:block;margin-top:2px;color:var(--fg-subtle);font-weight:400">${o.c==='some'?'Carries this channel in some cities':'Live TV subscription'}</small></div>${watchBtn(o.n,false)}</div>`).join('')
         +`<div class="hint" style="font-size:12px;color:var(--fg-subtle);margin-top:8px">Local channels depend on your area and plan. We may earn a commission if you sign up.</div></div>`;
     }
-    // Going to the game? Link the stadium guide when we have one for this venue.
-    const guide=g.venue&&STADIUM_GUIDES.find(x=>x.m.test(g.venue));
-    if(guide) html+=`<div class="sect"><a class="guidelink" href="${guide.url}">🏟️<span><b>${guide.name} guide</b><small>Directions, parking, rideshare, food</small></span><span class="go">›</span></a></div>`;
     document.getElementById('detailBody').innerHTML=html;
     document.querySelectorAll('#detailBody [data-team]').forEach(el=>el.onclick=()=>{
       const t=el.dataset.team;
@@ -940,6 +972,7 @@
   let curSport=savedSport(curLevel)||'hockey';
   // College football: every FBS game, the Top 25, one conference, or FCS (Settings → College football).
   // g = the feed's group: 80 FBS, 81 FCS, else a conference.
+  const STADIUM_SVG='<svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14v-6M39 14v-6"/><path d="M6 8h6M36 8h6"/><ellipse cx="24" cy="22" rx="19" ry="7"/><path d="M5 22v10c0 3.9 8.5 7 19 7s19-3.1 19-7V22"/><ellipse cx="24" cy="23" rx="10" ry="3.2" fill="currentColor" fill-opacity=".35"/><path d="M14 36v-5M24 39v-5M34 36v-5"/></svg>';
   const STADIUM_GUIDES=[{m:/sofi stadium/i,name:'SoFi Stadium',url:'/stadiums/sofi/'},{m:/state farm stadium/i,name:'State Farm Stadium',url:'/stadiums/state-farm/'},{m:/mercedes-benz stadium/i,name:'Mercedes-Benz Stadium',url:'/stadiums/mercedes-benz/'},{m:/m&t bank stadium|m&amp;t bank stadium/i,name:'M&T Bank Stadium',url:'/stadiums/mt-bank/'},{m:/highmark stadium/i,name:'Highmark Stadium',url:'/stadiums/highmark/'},{m:/bank of america stadium/i,name:'Bank of America Stadium',url:'/stadiums/bank-of-america/'},{m:/soldier field/i,name:'Soldier Field',url:'/stadiums/soldier-field/'},{m:/paycor stadium/i,name:'Paycor Stadium',url:'/stadiums/paycor/'},{m:/huntington bank field|cleveland browns stadium/i,name:'Huntington Bank Field',url:'/stadiums/huntington-bank-field/'},{m:/at&t stadium|at&amp;t stadium/i,name:'AT&T Stadium',url:'/stadiums/att/'},{m:/empower field|mile high/i,name:'Empower Field at Mile High',url:'/stadiums/empower-field/'},{m:/ford field/i,name:'Ford Field',url:'/stadiums/ford-field/'},{m:/lambeau/i,name:'Lambeau Field',url:'/stadiums/lambeau-field/'},{m:/nrg stadium/i,name:'NRG Stadium',url:'/stadiums/nrg/'},{m:/lucas oil stadium/i,name:'Lucas Oil Stadium',url:'/stadiums/lucas-oil/'},{m:/everbank stadium|tiaa bank field/i,name:'EverBank Stadium',url:'/stadiums/everbank/'},{m:/arrowhead/i,name:'GEHA Field at Arrowhead Stadium',url:'/stadiums/arrowhead/'},{m:/allegiant stadium/i,name:'Allegiant Stadium',url:'/stadiums/allegiant/'},{m:/hard rock stadium/i,name:'Hard Rock Stadium',url:'/stadiums/hard-rock/'},{m:/u\.?s\.? bank stadium/i,name:'U.S. Bank Stadium',url:'/stadiums/us-bank/'},{m:/gillette stadium/i,name:'Gillette Stadium',url:'/stadiums/gillette/'},{m:/superdome/i,name:'Caesars Superdome',url:'/stadiums/superdome/'},{m:/metlife stadium/i,name:'MetLife Stadium',url:'/stadiums/metlife/'},{m:/lincoln financial field/i,name:'Lincoln Financial Field',url:'/stadiums/lincoln-financial/'},{m:/acrisure stadium|heinz field/i,name:'Acrisure Stadium',url:'/stadiums/acrisure/'},{m:/levi.?s stadium/i,name:"Levi's Stadium",url:'/stadiums/levis/'},{m:/lumen field/i,name:'Lumen Field',url:'/stadiums/lumen-field/'},{m:/raymond james stadium/i,name:'Raymond James Stadium',url:'/stadiums/raymond-james/'},{m:/nissan stadium/i,name:'Nissan Stadium',url:'/stadiums/nissan/'},{m:/northwest stadium|fedexfield/i,name:'Northwest Stadium',url:'/stadiums/northwest/'}];   // more stadiums get added here
   const TOP25_LGS=new Set(['college-football','mens-college-basketball','womens-college-basketball']);   // sports with a weekly Top 25
   const CF_PICKS=[

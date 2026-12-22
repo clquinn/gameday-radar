@@ -30,6 +30,15 @@ SOFI = dict(slug="sofi", name="SoFi Stadium", match=r"sofi stadium",
 
 esc = html.escape
 
+BACKBAR = """<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a>{extra}</nav>"""
+BACKJS = """<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\\/stadiums\\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>"""
+
 
 def li(items):
     return "<ul>\n" + "".join(f"  <li>{x}</li>\n" for x in items) + "</ul>\n"
@@ -53,7 +62,8 @@ def page(s):
     lic = p["license"]
     lic_html = (f'<a href="{LICENSE_URLS[lic]}" target="_blank" rel="noopener">{lic}</a>'
                 if lic in LICENSE_URLS else esc(lic.lower() if lic == "Public domain" else lic))
-    body = f"""<p class="kicker">Stadium guide</p>
+    body = BACKBAR.format(extra='<a href="/stadiums/">All stadiums</a>') + f"""
+<p class="kicker">Stadium guide</p>
 <h1>{esc(name)}</h1>
 <p class="lead">{esc(s["address"])} · {esc(s["teams"])}</p>
 
@@ -132,6 +142,7 @@ def wrap(title, desc, body):
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
   <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
 </div></footer>
+{BACKJS}
 </body>
 </html>
 """
@@ -141,7 +152,8 @@ def list_page(all_s):
     rows = "".join(
         f'  <a class="sbtn" href="/stadiums/{s["slug"]}/">🏟️<span>{esc(s["name"])}<small>{esc(s["teams"].replace("Home of the ", ""))} · {esc(s["address"].split(",")[-2].strip())}</small></span><span class="go">›</span></a>\n'
         for s in sorted(all_s, key=lambda s: s["name"].replace("The ", "")))
-    body = f"""<p class="kicker">Stadium guides</p>
+    body = BACKBAR.format(extra="") + f"""
+<p class="kicker">Stadium guides</p>
 <h1>NFL stadiums</h1>
 <p class="lead">Parking, rideshare spots, public transit, seats and food for every NFL stadium.</p>
 <div class="sbtns slist">
