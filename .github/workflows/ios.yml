@@ -1,0 +1,89 @@
+name: iPhone app
+on:
+  push:
+    branches: [ios-app, main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    # GitHub's Mac in the cloud, so no Mac of our own is needed.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the Xcode project
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      # 1) Build it for the iPhone simulator and open it there, to check it works (no Apple sign-in needed).
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project GameDayRadar.xcodeproj -scheme GameDayRadar -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Run it on an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/build/Build/Products/Debug-iphonesimulator/GameDayRadar.app
+          xcrun simctl launch "$UDID" com.gamedayradar.app -ci
+          sleep 25
+          mkdir -p shots
+          xcrun simctl io "$UDID" screenshot shots/iphone-home.png
+          # The app must still be running (not crashed) after loading the site.
+          xcrun simctl spawn "$UDID" launchctl list | grep -q com.gamedayradar.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-screenshots, path: shots/, if-no-files-found: ignore }
+
+      # 2) Sign it and send it to TestFlight, once the App Store Connect key is added under
+      #    Settings > Secrets and variables > Actions (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID).
+      - name: Load the App Store Connect key
+        id: asc
+        env: { KEY: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          if [ -n "$KEY" ]; then
+            umask 077; mkdir -p "$RUNNER_TEMP/asc"; printf '%s\n' "$KEY" > "$RUNNER_TEMP/asc/AuthKey.p8"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "No App Store Connect key yet: skipping TestFlight."; fi
+      - name: Build, sign and upload to TestFlight
+        if: steps.asc.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+        working-directory: ios
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8"
+                -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project GameDayRadar.xcodeproj -scheme GameDayRadar -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/GameDayRadar.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION=${{ github.run_number }} "${AUTH[@]}" archive | tail -n 40
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/GameDayRadar.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
