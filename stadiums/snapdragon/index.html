@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snapdragon Stadium guide — GameDay Radar</title>
+<meta name="description" content="Snapdragon Stadium game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Snapdragon Stadium</h1>
+<p class="lead">2101 Stadium Way, San Diego, CA 92108 · Home of San Diego State · hosts the Holiday Bowl and Poinsettia Bowl</p>
+
+<iframe class="smap" title="Map of Snapdragon Stadium" loading="lazy"
+  src="https://maps.google.com/maps?q=Snapdragon+Stadium%2C+2101+Stadium+Way%2C+San+Diego%2C+CA+92108&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Snapdragon+Stadium%2C+2101+Stadium+Way%2C+San+Diego%2C+CA+92108" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  Take the trolley. The Green Line stops right at the stadium, and many trolley stations have free parking.
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>Buy stadium parking ahead online at snapdragonstadium.com. Lots open about 5 hours before kickoff and fill up.</li>
+  <li><b>Free park-and-ride:</b> Old Town Transit Center (400+ spaces), plus Balboa Ave, Tecolote Rd and El Cajon Transit Center, then ride the trolley.</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li><b>Drop-off:</b> northbound Mission Village Dr between Friars Rd and Jacaranda St.</li>
+  <li><b>Pick-up:</b> the Purple Lot on the northeast side of the stadium.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li><b>MTS Green Line</b> trolley to Stadium Station, at the stadium's doorstep. Just tap a card or phone to pay.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>Open air, and San Diego weather is usually mild. Bring a layer for night games.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Snapdragon+Stadium+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<p class="soon">More for this stadium is on the way: food inside, and the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://www.snapdragonstadium.com/visit/directions-parking-and-transportation" target="_blank" rel="noopener">Snapdragon Stadium parking</a> · <a href="https://www.sdmts.com/rider-info/events/holiday-bowl-game-0" target="_blank" rel="noopener">MTS: Holiday Bowl</a> · <a href="https://goaztecs.com/parking-information" target="_blank" rel="noopener">SDSU parking</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+</body>
+</html>

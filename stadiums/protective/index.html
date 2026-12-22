@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protective Stadium guide — GameDay Radar</title>
+<meta name="description" content="Protective Stadium game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Protective Stadium</h1>
+<p class="lead">1020 24th St N, Birmingham, AL 35203 · Home of the UAB Blazers · hosts the Birmingham Bowl</p>
+
+<iframe class="smap" title="Map of Protective Stadium" loading="lazy"
+  src="https://maps.google.com/maps?q=Protective+Stadium%2C+1020+24th+St+N%2C+Birmingham%2C+AL+35203&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Protective+Stadium%2C+1020+24th+St+N%2C+Birmingham%2C+AL+35203" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  The stadium is downtown, next to the BJCC. Free bowl-week shuttles run around the city; check the Birmingham Bowl site for routes.
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>BJCC lots and nearby garages open in the morning on bowl day. Event parking nearby has run about <b>$20 to $30</b>; reserve ahead.</li>
+  <li>Roads close around the stadium on game days.</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li><b>Drop-off and pick-up:</b> 9th Ave N between 23rd and 24th St, the stadium's rideshare zone at recent big events.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li>Free bowl-week shuttles link the Uptown District hotels, Five Points South and the stadium.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>Open air, opened in 2021, with good views from most seats.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Protective+Stadium+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<h2>Food and drink</h2>
+<ul>
+  <li>The Birmingham Bowl Fan Fest and tailgate are right across from the stadium.</li>
+</ul>
+
+<p class="soon">More for this stadium is on the way: the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://birminghambowl.com/?p=147" target="_blank" rel="noopener">Birmingham Bowl game day</a> · <a href="https://www.bjcc.org/maps-and-directions.php" target="_blank" rel="noopener">BJCC: getting here</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+</body>
+</html>

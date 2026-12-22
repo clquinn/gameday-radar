@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun Bowl Stadium guide — GameDay Radar</title>
+<meta name="description" content="Sun Bowl Stadium game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Sun Bowl Stadium</h1>
+<p class="lead">2701 Sun Bowl Dr, El Paso, TX 79902 · Home of the UTEP Miners · hosts the Sun Bowl</p>
+
+<iframe class="smap" title="Map of Sun Bowl Stadium" loading="lazy"
+  src="https://maps.google.com/maps?q=Sun+Bowl+Stadium%2C+2701+Sun+Bowl+Dr%2C+El+Paso%2C+TX+79902&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Sun+Bowl+Stadium%2C+2701+Sun+Bowl+Dr%2C+El+Paso%2C+TX+79902" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  Parking near the stadium is very limited. Carpool, take a Sun Metro park-and-ride bus, or use Uber or Lyft.
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>Stadium and campus parking has been about <b>$25</b>, cashless only, in the UTEP lots and the Sun Bowl Parking Garage (2301 Sun Bowl Dr).</li>
+  <li>Reserve ahead with ParkMobile, UTEP's parking partner.</li>
+  <li>From I-10, take the Schuster Ave/UTEP exit (18A).</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li>Uber and Lyft drop off near the stadium on the UTEP campus. After the game, walk a few blocks away from the stadium before you request your ride.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li><b>Sun Metro</b> runs park-and-ride buses to Sun Bowl games.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>Open air, built into the side of a mountain with views of El Paso and Mexico. Daytime sun is strong even in December.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Sun+Bowl+Stadium+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<p class="soon">More for this stadium is on the way: food inside, and the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://www.utep.edu/sfm/plan-your-events/our-venues.html" target="_blank" rel="noopener">UTEP venue info</a> · <a href="https://kvia.com/?p=128436" target="_blank" rel="noopener">KVIA: Sun Bowl parking</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+</body>
+</html>

@@ -186,7 +186,7 @@ S.append(dict(
 ))
 
 S.append(dict(
- slug="att", key="dal", name="AT&T Stadium", match=r"at&t stadium|at&amp;t stadium",
+ slug="att", key="dal", name="AT&T Stadium", match=r"^at&t stadium(?= \||$)|^at&amp;t stadium(?= \||$)",
  teams="Home of the Dallas Cowboys", address="1 AT&T Way, Arlington, TX 76011",
  tip="Buy parking before game day. There's no same-day parking for big games, and lots near the stadium cost a lot more than the farther ones.",
  parking=[

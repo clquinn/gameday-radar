@@ -13,6 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import stadiums_data as D  # noqa: E402
+import stadiums_college as DC  # noqa: E402
+D.COORDS.update(getattr(DC, 'COORDS', {}))
+D.PHOTOS.update(getattr(DC, 'PHOTOS', {}))
 
 LICENSE_URLS = {
     "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -54,25 +57,33 @@ def cards(rows, cls):
 
 def page(s):
     name, slug = s["name"], s["slug"]
-    lat, lon = D.COORDS[s["key"]]
-    p = D.PHOTOS[s["key"]]
+    co = D.COORDS.get(s["key"])
+    p = D.PHOTOS.get(s["key"])
     city = s["address"].split(",")[-2].strip()
     q = urllib.parse.quote_plus(f'{name}, {s["address"]}')
-    bbox = f"{lon-0.0165:.4f}%2C{lat-0.0095:.4f}%2C{lon+0.0165:.4f}%2C{lat+0.0095:.4f}"
-    lic = p["license"]
-    lic_html = (f'<a href="{LICENSE_URLS[lic]}" target="_blank" rel="noopener">{lic}</a>'
-                if lic in LICENSE_URLS else esc(lic.lower() if lic == "Public domain" else lic))
+    if co:
+        lat, lon = co
+        bbox = f"{lon-0.0165:.4f}%2C{lat-0.0095:.4f}%2C{lon+0.0165:.4f}%2C{lat+0.0095:.4f}"
+        map_src = f"https://www.openstreetmap.org/export/embed.html?bbox={bbox}&amp;layer=mapnik&amp;marker={lat}%2C{lon}"
+    else:  # no map point yet: Google's keyless embed, found by name and address
+        map_src = f"https://maps.google.com/maps?q={q}&amp;z=15&amp;output=embed"
+    photo_html = ""
+    if p:
+        lic = p["license"]
+        lic_html = (f'<a href="{LICENSE_URLS[lic]}" target="_blank" rel="noopener">{lic}</a>'
+                    if lic in LICENSE_URLS else esc(lic.lower() if lic == "Public domain" else lic))
+        photo_html = f"""<figure class="hero-photo">
+  <img src="{p["src"]}" alt="{esc(name)} in {esc(city)}" loading="eager" width="{p["w"]}" height="{p["h"]}">
+  <figcaption>Photo: <a href="{p["page"]}" target="_blank" rel="noopener">{esc(p["author"])}</a>, {lic_html}, via Wikimedia Commons</figcaption>
+</figure>
+"""
     body = BACKBAR.format(extra='<a href="/stadiums/">All stadiums</a>') + f"""
 <p class="kicker">Stadium guide</p>
 <h1>{esc(name)}</h1>
 <p class="lead">{esc(s["address"])} · {esc(s["teams"])}</p>
 
-<figure class="hero-photo">
-  <img src="{p["src"]}" alt="{esc(name)} in {esc(city)}" loading="eager" width="{p["w"]}" height="{p["h"]}">
-  <figcaption>Photo: <a href="{p["page"]}" target="_blank" rel="noopener">{esc(p["author"])}</a>, {lic_html}, via Wikimedia Commons</figcaption>
-</figure>
-<iframe class="smap" title="Map of {esc(name)}" loading="lazy"
-  src="https://www.openstreetmap.org/export/embed.html?bbox={bbox}&amp;layer=mapnik&amp;marker={lat}%2C{lon}"></iframe>
+{photo_html}<iframe class="smap" title="Map of {esc(name)}" loading="lazy"
+  src="{map_src}"></iframe>
 <div class="sbtns">
   <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination={q}" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
 </div>
@@ -149,40 +160,45 @@ def wrap(title, desc, body):
 
 
 def list_page(all_s):
-    rows = "".join(
-        f'  <a class="sbtn" href="/stadiums/{s["slug"]}/">🏟️<span>{esc(s["name"])}<small>{esc(s["teams"].replace("Home of the ", ""))} · {esc(s["address"].split(",")[-2].strip())}</small></span><span class="go">›</span></a>\n'
-        for s in sorted(all_s, key=lambda s: s["name"].replace("The ", "")))
+    def rows_for(group):
+        return "".join(
+            f'  <a class="sbtn" href="/stadiums/{s["slug"]}/">🏟️<span>{esc(s["name"])}<small>{esc(s["teams"].replace("Home of the ", ""))} · {esc(s["address"].split(",")[-2].strip())}</small></span><span class="go">›</span></a>\n'
+            for s in sorted((x for x in all_s if x.get("group", "NFL") == group), key=lambda s: s["name"].replace("The ", "")))
     body = BACKBAR.format(extra="") + f"""
 <p class="kicker">Stadium guides</p>
-<h1>NFL stadiums</h1>
-<p class="lead">Parking, rideshare spots, public transit, seats and food for every NFL stadium.</p>
+<h1>Stadium guides</h1>
+<p class="lead">Parking, rideshare spots, public transit, seats and food for every NFL stadium, plus college bowl games and Top 25 teams.</p>
+<h2>NFL</h2>
 <div class="sbtns slist">
-{rows}</div>
+{rows_for("NFL")}</div>
+<h2>College football</h2>
+<div class="sbtns slist">
+{rows_for("College")}</div>
 <p class="updated">Something wrong or missing? <a href="/support#contact">Tell us</a>.</p>"""
     return wrap("Stadium guides — GameDay Radar",
                 "Game-day guides for every NFL stadium: parking, rideshare, transit, seats and food.", body)
 
 
 def main():
-    for s in D.S:
+    for s in D.S + DC.S:
         d = os.path.join(ROOT, "stadiums", s["slug"])
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "index.html"), "w") as f:
             f.write(page(s))
-    all_s = [SOFI] + D.S
+    all_s = [SOFI] + D.S + DC.S
     with open(os.path.join(ROOT, "stadiums", "index.html"), "w") as f:
         f.write(list_page(all_s))
     # The app's guide button: one entry per stadium, matched against ESPN's venue name.
     entries = ",".join(
         "{m:/%s/i,name:%s,url:'/stadiums/%s/'}" % (s["match"].replace("/", r"\/"), repr(s["name"]), s["slug"])
-        for s in all_s)
+        for s in DC.S + [SOFI] + D.S)  # college first: "Jones AT&T Stadium" must not open the Dallas guide
     p = os.path.join(ROOT, "index.html")
     src = open(p).read()
     new, n = re.subn(r"const STADIUM_GUIDES=\[.*?\];", lambda m: "const STADIUM_GUIDES=[" + entries + "];", src, count=1, flags=re.S)
     if n != 1:
         sys.exit("STADIUM_GUIDES not found in index.html")
     open(p, "w").write(new)
-    print(f"Built {len(D.S)} stadium pages, the list page, and {len(all_s)} app links.")
+    print(f"Built {len(D.S) + len(DC.S)} stadium pages, the list page, and {len(all_s)} app links.")
 
 
 if __name__ == "__main__":

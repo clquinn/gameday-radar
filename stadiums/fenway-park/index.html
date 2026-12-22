@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fenway Park guide — GameDay Radar</title>
+<meta name="description" content="Fenway Park game-day guide: directions, parking, rideshare drop-off and pick-up, public transit, seats and food.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+</div></header>
+
+<main class="wrap doc stadium">
+<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a><a href="/stadiums/">All stadiums</a></nav>
+<p class="kicker">Stadium guide</p>
+<h1>Fenway Park</h1>
+<p class="lead">4 Jersey St, Boston, MA 02215 · Home of the Boston Red Sox · hosts the Fenway Bowl</p>
+
+<iframe class="smap" title="Map of Fenway Park" loading="lazy"
+  src="https://maps.google.com/maps?q=Fenway+Park%2C+4+Jersey+St%2C+Boston%2C+MA+02215&amp;z=15&amp;output=embed"></iframe>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/maps/dir/?api=1&amp;destination=Fenway+Park%2C+4+Jersey+St%2C+Boston%2C+MA+02215" target="_blank" rel="noopener">🧭<span>Directions to the stadium<small>Opens in your maps app</small></span><span class="go">›</span></a>
+</div>
+
+<div class="tipbox">
+  <b>💡 Our top tip</b>
+  Take the T. Kenmore station on the Green Line (B, C or D trains) is a 5-minute walk. Parking near Fenway can cost $40 or more.
+</div>
+
+<h2>Getting there</h2>
+<h3>🅿️ Parking</h3>
+<ul>
+  <li>Garages and lots around Fenway off Brookline Ave and Ipswich St charge event prices, often <b>$40+</b>. Reserve ahead on SpotHero.</li>
+  <li><b>Cheaper:</b> park at an MBTA station like Riverside (Green Line D) or Alewife and ride in.</li>
+</ul>
+
+<h3>🚕 Uber and Lyft</h3>
+<ul>
+  <li>Streets around the park are packed after the game. Walk a few blocks away, toward Boylston St or Kenmore Square, before you request a ride.</li>
+</ul>
+<h3>🚆 Public transit</h3>
+<ul>
+  <li><b>Green Line:</b> B, C or D train to Kenmore, or a D train to Fenway. From South Station, take the Red Line to Park Street and switch to the Green Line.</li>
+  <li><b>Commuter rail:</b> the Worcester line stops at Lansdowne, across the street from the park.</li>
+</ul>
+
+<h2>Seats</h2>
+<p>A baseball park set up for football, so some seats are far from the field. Late December in Boston is cold: bundle up.</p>
+<div class="sbtns">
+  <a class="sbtn" href="https://www.google.com/search?q=Fenway+Park+seating+chart" target="_blank" rel="noopener">🗺️<span>See the seating map<small>Find your section</small></span><span class="go">›</span></a>
+</div>
+
+<p class="soon">More for this stadium is on the way: food inside, and the best spots to eat and drink nearby.</p>
+
+<p class="updated">Last checked December 2026. Prices and rules change, especially for big games, so check the stadium's own site before you go. Something wrong? <a href="/support#contact">Tell us</a>.</p>
+<p class="srcs">Sources: <a href="https://www.mbta.com/destinations/fenway-park" target="_blank" rel="noopener">MBTA: Fenway Park</a> · <a href="https://mlb.com/redsox/ballpark/transportation" target="_blank" rel="noopener">Red Sox: Getting to Fenway</a></p>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
+  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+</div></footer>
+<script>
+// Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
+document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
+  try{var r=document.referrer&&new URL(document.referrer);
+    if(r&&r.origin===location.origin&&!/^\/stadiums\//.test(r.pathname)&&history.length>1){e.preventDefault();history.back();}}catch(_){}
+});});
+</script>
+</body>
+</html>
