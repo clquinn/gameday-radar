@@ -42,6 +42,9 @@ jobs:
           sleep 25
           mkdir -p shots
           xcrun simctl io "$UDID" screenshot shots/iphone-home.png
+          # A small copy in the log, so the screen can be checked without downloading anything.
+          sips -s format jpeg -s formatOptions 60 -Z 420 shots/iphone-home.png --out shots/small.jpg >/dev/null
+          echo "SHOT_BEGIN"; base64 -i shots/small.jpg | fold -w 200; echo "SHOT_END"
           # The app must still be running (not crashed) after loading the site.
           xcrun simctl spawn "$UDID" launchctl list | grep -q com.gamedayradar.app
       - uses: actions/upload-artifact@v4
