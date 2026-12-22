@@ -189,7 +189,8 @@
   .portnote b{color:var(--primary);}
   .streamrow{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;margin-bottom:9px;}
   .streamrow.mine{border-color:var(--success);background:var(--success-bg);}
-  .streamrow .s{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;}
+  .streamrow .s{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .streamrow .s small{flex-basis:100%;font-weight:500}   /* the note goes on its own line under the name */
   .pickcard{display:flex;align-items:center;gap:12px;margin:10px 12px 14px;padding:14px;border:1px solid var(--primary);border-radius:14px;background:var(--card);}
   .pickcard>div{flex:1;min-width:0;} .pickcard b{display:block;font-size:15px;} .pickcard small{display:block;margin-top:2px;font-size:13px;color:var(--fg-muted);}
   .pickx{border:0;background:none;color:var(--fg-muted);font-size:16px;width:32px;height:32px;cursor:pointer;flex:none;}
@@ -577,6 +578,19 @@
     CBS:['WCBS','KCBS','WBBM','KYW','KPIX','KTVT','WBZ','WWJ','WJZ','KCNC','WFOR','KOVR','KDKA','WCCO','WUSA','KMOV','WTOG'],
     NBC:['WNBC','KNBC','WMAQ','WCAU','KNTV','KXAS','WRC','WTVJ','KNSD','WVIT','WBTS','KTVK'],
   };
+  // Every local ABC, CBS, FOX and NBC station whose call letters don't spell the network (e.g. CBS in Houston is KHOU).
+  // From Wikipedia's affiliate lists, Dec 2026; stations that carry more than one of the four are left out.
+  const AFFIL=Object.fromEntries(Object.entries({"ABC": "KAAL KABC KAKE KAMC KAPP KATC KATU KATV KAVU KCAU KCRG KDKF KDRV KERO KETV KEZI KFSN KGBD KGO KGTV KGUN KHBS KHDS KHGI KHOG KHVO KIII KITV KIVI KJCT KKTQ KLAX KLBY KLKN KLTV KMAU KMBC KMGH KMID KMIZ KNXV KOCO KODE KOHD KOLO KOMO KPOB KPPI KPRY KQTV KRDO KRGV KRHD KRWF KSAT KSAW KSAX KSFY KSGW KSPR KSTP KSVI KSWO KTBS KTKA KTNV KTRE KTRK KTVX KTWO KTXE KTXS KUPK KVEW KVIA KVIH KVII KVUE KXLY KXTV KXXV KYUR WAAY WABC WABM WAMS WAOW WATE WATN WAWV WBAY WBKP WBMA WBND WBRZ WBUP WCIV WCJB WCPO WCVB WDAY WDAZ WDBB WDFL WDHN WDIO WEHT WEWS WFAA WFTS WFTV WGNO WGWW WHAM WHAS WHTM WICD WICS WIRT WISN WIVT WJBF WJCL WJET WJLA WJMN WJRT WJXX WKBW WKOW WKRN WLAJ WLOS WLS WMAR WMBB WMDT WMOW WMTW WMUR WNCF WNEP WOAY WOI WOLO WORA WOTV WPBF WPBY WPDE WPNM WPVI WQAD WQOW WRFB WRIC WRTV WSB WSET WSIL WSOC WSYR WTAE WTEN WTNH WTOK WTVD WTVG WTVM WTVO WTVQ WTXL WUTR WVAW WVEC WVNY WWSB WWTI WXLV WXOW WXYZ WYTV WZVN WZZM", "CBS": "KAJJ KAUZ KBNZ KBOI KBSD KBSH KBSL KBTX KBZK KCBS KCBY KCCI KCCW KCJO KCNC KCTV KDBC KDKA KDLO KELO KENS KEYE KFDA KFMB KFSM KFVS KGMB KGPE KGWC KGWL KGWR KHOU KHSL KIMT KIRO KKTV KLAS KLBK KLEW KLFY KLST KMTV KNPL KOAM KOIN KOLD KOLN KOLR KOSA KOTV KOVR KPAX KPHO KPIC KPIX KPLO KPSP KRCG KREM KREX KREY KRTV KSLA KSTF KSWL KTAB KTHV KTVL KTVN KTVQ KTVT KUTV KVAL KVIQ KWCH KWTV KWTX KXDF KXJB KXLF KXLH KXTS KYES KYEX KYLX KYTX KYW KZTV WABI WAFB WAKA WANE WBBM WBNG WBNS WBTV WBTW WBZ WCAX WCBS WCCO WCIA WCSC WCTV WDBJ WDEF WDJT WDTV WECP WFMY WFOR WFRV WFSB WHBF WHIO WHLT WHNT WHP WIBW WIFR WINK WISC WIVB WIYE WJAX WJZ WKBT WKMG WKOF WKRC WKRG WKYT WLFI WLKY WLNS WLTX WMAZ WMBD WMDN WNCN WNCT WNEM WOIO WOWK WPEC WPRI WRBL WRDW WREG WRGB WROC WSEE WSHM WSWG WTAJ WTKR WTOC WTOL WTSP WTTK WTTV WTVF WTVR WTVY WUPA WUSA WVLT WWJ WWL WWMT WWTV WWUP WXVT WYMT WYOU WZMQ", "FOX": "KAAS KABB KADN KAII KARD KAYU KBFX KBRR KBSI KCIT KCOY KCPQ KDFW KDFX KDSM KDVR KEQI KEVN KFCT KFJX KFNB KFNE KFNR KFOX KFQX KFXK KFXL KFXO KFXV KHAW KHMT KHON KIDK KIDY KIIT KJRR KJTL KJTV KKFX KLJB KLRT KLSR KMBH KMPH KMSB KMSP KMSS KMVU KNIN KNPN KNRR KOCW KOKH KPEJ KPTM KPTV KQDS KQFX KRBK KRIV KRQE KSAS KSAZ KSCC KSTU KSVT KSWB KTBC KTBY KTMJ KTTV KTVI KTVU KTXL KVCT KVRR KVVU KWKT KXFX KXLT KXOF KXPI KXRM KXVA KYLE WACH WAGA WALA WBFF WBRC WCCU WCOV WDAF WDBD WDFX WDKY WDRB WEUX WFFF WFFT WFLD WFLX WFOX WFQX WFTC WFTX WFUP WFVX WFXB WFXG WFXL WFXP WFXR WFXT WFXV WGHP WGMB WHBQ WHNS WHPM WICZ WITI WJBK WJKT WJW WJZY WLAX WLUK WMSN WNAC WNTZ WNYF WNYW WOFL WOGX WOLF WOVA WPGH WPGX WPMT WQRF WRAZ WRLH WRSP WSFX WSJP WSYM WSYT WTAT WTGS WTIC WTNZ WTTG WTVT WTXF WUHF WUPW WUTV WVBT WVFX WVUE WVXF WWCW WXIN WXIX WXMI WXTX WXXA WYDC WYFX WYZZ WZAW WZDX WZTV", "NBC": "KAGS KAMR KARE KARK KATH KCBD KCEN KCFW KCRA KCWY KDBZ KECI KETK KFDX KFOR KGET KGW KHNL KHQ KIEM KING KJRH KKCO KLAF KMCB KMIR KMNF KMOL KMTR KNAZ KNBC KNDO KNDU KNEP KNPG KNSD KNTV KNVN KOAA KOB KOBF KOBI KOBR KOMU KOTI KPLC KPNX KPRC KPVI KRBC KRIS KSAN KSBY KSDK KSEE KSHB KSL KSNB KSNC KSNF KSNG KSNK KSNL KSNV KSNW KTAL KTCW KTFT KTGF KTIV KTSM KTTC KTVB KTVE KTVF KTVH KTVM KULR KUSA KVLY KVOA KWES KWQC KWWL KXAN KXAS KYTV WAFF WAGT WAND WAVE WAVY WBAL WBBH WBGH WBIR WBRE WBTS WCAU WCBD WCMH WCNC WCSH WDIV WDSU WDTN WEAU WECT WESH WETM WFIE WFLA WFMJ WGAL WGBA WGRZ WHEC WHO WICU WILX WIS WITN WJAC WJFW WJHG WKAQ WKYC WLBT WLBZ WLEX WLTZ WLWT WMAQ WMBF WMC WMGT WMTV WNBC WNBD WNBJ WNDU WNWO WNYT WOAI WOOD WOWT WPSD WPTV WPTZ WPXI WRAL WRC WRCB WRDE WREX WRGX WSAV WSAZ WSFA WSLS WSMV WSTM WSVW WTAP WTHR WTLV WTMJ WTVJ WTWO WVGN WVIR WVIT WVLA WVNC WVVA WWBT WWLP WWPI WXIA WXII"}).map(([n,s])=>[n,new Set(s.split(' '))]));
+  // NFL home markets by the first 3 digits of the ZIP (about 75 miles around each stadium; Packers also Milwaukee).
+  const NFL_MARKET=(()=>{const m={};'ARI:850,851,852,853;ATL:300,301,302,303,305,306,399;BAL:171;BAL PHI:175,176,193,197,198,199;BAL PHI WSH:219;BAL WSH:173,174,200,201,202,203,204,205,206,207,208,209,210,211,212,214,216,217,220,221,222,223;BUF:140,141,142,143,144,145,146,147,167;CAR:242,271,280,281,282,286,293,297;CHI:463,464,466,491,601,603,604,605,606,607,608,609;CHI GB:531,534,600,602;CIN:403,405,406,410,450,451,452,453,454,455,459,462;CIN IND:470,472;CLE:440,441,442,443,446,447,448,449;CLE DET:480;CLE PIT:161,444,445;DAL:750,751,752,753,760,761,762,766;DEN:800,801,802,803,804,805,806,809;DET:434,436,481,482,483,484,485,492;GB:530,532,541,542,543,549;HOU:770,772,774,775;IND:460,461,469,473,474,478,479;JAX:320,321,322,326;KC:640,641,644,645,646,647,649,653,660,661,662,666;LAC LAR:900,903,904,905,906,907,908,910,911,912,913,914,915,916,917,918,924,925,926,927,928,930;LV:889,890,891;MIA:330,331,332,333,334;MIN:540,550,551,553,554,555;NE:010,011,014,015,016,017,018,019,020,021,022,023,024,025,026,027,028,029,030,031,034,055,062,063;NO:395,700,701,703,704,708;NYG NYJ:005,065,066,067,068,069,070,071,073,074,075,076,100,101,102,104,105,106,107,108,109,110,111,112,113,114,115,116,117,125,126,127,183;NYG NYJ PHI:072,077,078,079,085,086,087,088,089,103,180,189;PHI:080,081,082,083,084,181,190,191,192,194,195,196;PIT:150,151,152,153,154,155,156,157,159,160,162,260,265,439;SEA:980,981,982,983,984,985;SF:939,940,941,943,944,945,946,947,948,949,950,951,953;TB:335,336,337,338,342,344,346,347;TEN:370,371,372,384,421,422;WSH:224,225,226,227,254'.split(';').forEach(p=>{const [t,zs]=p.split(':');zs.split(',').forEach(z=>m[z]=t.split(' '));});return m;})();
+  // Streaming-only NFL games (Prime Video, Netflix...) also air free on one local station in each team's home market.
+  // Station per game, when it has been announced: 'AWAY@HOME:YYYYMMDD' (Eastern date) -> team -> [[call letters, name, area], ...]
+  const NFL_LOCAL={
+    'HOU@PHI:20261224':{HOU:[['KTRK','ABC13','Houston']], PHI:[['WTXF','FOX 29','Philadelphia']]},
+    'GB@CHI:20261225':{GB:[['WGBA','NBC26','Green Bay'],['WTMJ','TMJ4','Milwaukee']], CHI:[['WMAQ','NBC 5','Chicago']]},
+    'BUF@DEN:20261225':{BUF:[['WGRZ','Channel 2 (NBC)','Buffalo']], DEN:[['KUSA','9NEWS','Denver']]},
+  };
+  const NFL_CITY={ARI:'Phoenix',ATL:'Atlanta',BAL:'Baltimore',BUF:'Buffalo',CAR:'Charlotte',CHI:'Chicago',CIN:'Cincinnati',CLE:'Cleveland',DAL:'Dallas',DEN:'Denver',DET:'Detroit',GB:'Green Bay and Milwaukee',HOU:'Houston',IND:'Indianapolis',JAX:'Jacksonville',KC:'Kansas City',LAC:'Los Angeles',LAR:'Los Angeles',LV:'Las Vegas',MIA:'Miami',MIN:'Minneapolis',NE:'Boston',NO:'New Orleans',NYG:'New York',NYJ:'New York',PHI:'Philadelphia',PIT:'Pittsburgh',SEA:'Seattle',SF:'San Francisco Bay',TB:'Tampa Bay',TEN:'Nashville',WSH:'Washington, D.C.'};
   // Find a game network's real channel number in a provider's channel map.
   function findChannel(chMap, net){
     if(!chMap) return null;
@@ -588,6 +602,9 @@
     // network-owned local stations whose call letters don't spell the network (e.g. FOX in LA is KTTV)
     const own=OWNED[N];
     if(own){ for(const k of Object.keys(chMap)){ const base=k.split(/[-\s]/)[0].replace(/HD$/,''); if(own.includes(base) && !/\d$/.test(k)) return chMap[k]; } }
+    // the area's own affiliate, from the station list (e.g. CBS in Houston is KHOU)
+    const aff=AFFIL[N];
+    if(aff){ for(const k of Object.keys(chMap)){ const base=k.split(/[-\s]/)[0].replace(/(HD|DT)$/,''); if(aff.has(base) && !/\d$/.test(k)) return chMap[k]; } }
     // local broadcast affiliate: K/W + network, e.g. KABC-TV, KCBS-TV, KNBC
     if(['ABC','CBS','NBC','FOX','CW','PBS'].includes(N)){
       for(const k of Object.keys(chMap)){ if(/^[KW]/.test(k) && k.replace(/[^A-Z]/g,'').includes(N)) return chMap[k]; }
@@ -748,6 +765,30 @@
     const word=g._sport==='football'||g.lg==='nfl'||/football|soccer/.test(g.lg||'')?'Kickoff':'Starts';
     return n===0?word+' today':n===1?word+' tomorrow':n===-1?word+' yesterday':word+' '+d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   }
+  // Streaming-only NFL games still air free on a local station in each team's home market. Show those stations,
+  // and point out the one for the place you're looking at.
+  function nflLocalHTML(g){
+    if(g.lg!=='nfl' || isEvent(g) || g.status==='final' || !g.a.ab || !g.b.ab) return '';
+    if(!g.watch.length || g.watch.some(w=>!w.stream)) return '';   // already on TV everywhere (CBS, FOX, ESPN...)
+    const day=g.startISO?new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(g.startISO)).replace(/-/g,''):'';
+    const known=NFL_LOCAL[`${g.a.ab}@${g.b.ab}:${day}`]||{};
+    const here=new Set((myZip&&NFL_MARKET[String(myZip).slice(0,3)])||[]);
+    const provs=myAreaProviders();
+    const onMine=cs=>{ for(const p of provs){ const c=findChannel(chFor(p), cs); if(c!=null) return `Ch ${c} · ${p.split(' ')[0]}`; } return ''; };
+    const rows=[];
+    for(const t of [g.a.ab, g.b.ab]){
+      const city=NFL_CITY[t]||t, list=known[t];
+      if(list) list.forEach(([cs,name,area])=>{
+        const ch=onMine(cs), mine=!!ch || here.has(t) && (list.length===1 || (currentArea.name||'').includes(area));
+        rows.push({mine, html:`<div class="streamrow${mine?' mine':''}"><div class="s">${name} <span class="tag free">Free</span>${mine?'<span class="mineflag">Your area</span>':''}<small class="freenote" style="display:block;margin-top:2px">${cs} · ${area} area${ch?' · '+ch:''}</small></div></div>`});
+      });
+      else rows.push({mine:here.has(t), html:`<div class="streamrow${here.has(t)?' mine':''}"><div class="s">A local ${city} station <span class="tag free">Free</span>${here.has(t)?'<span class="mineflag">Your area</span>':''}<small class="freenote" style="display:block;margin-top:2px">${city} area · station not announced yet, check your local listings</small></div></div>`});
+    }
+    rows.sort((x,y)=>y.mine-x.mine);
+    const mineAny=rows.some(r=>r.mine);
+    return `<div class="sect"><h3>📡 Free on local TV</h3>${rows.map(r=>r.html).join('')}
+      <div class="hint" style="font-size:12px;color:var(--fg-subtle);margin-top:8px">${mineAny?'You can watch this one free with an antenna or your TV service.':'Only in the two teams’ home areas. Everywhere else it’s streaming only.'}</div></div>`;
+  }
   function openDetail(i){
     const g=games[i];const live=g.status==="live"&&g.score;
     const fin=g.status==="final"&&g.score;const dwA=fin&&g.score.a>g.score.b,dwB=fin&&g.score.b>g.score.a;
@@ -778,6 +819,7 @@
       <button class="followbtn ${myTeams.includes(g.b.ab)?'on':''}" data-team="${g.b.ab}"><span class="fs">${myTeams.includes(g.b.ab)?'★':'☆'}</span> ${g.b.name}</button>
     </div></div>`;
 
+    html+=nflLocalHTML(g);
     // portable services the user owns that carry this game
     const myPortHere=myPortable().filter(p=>carriesGame(p,g)===true);
     if(myPortHere.length){
