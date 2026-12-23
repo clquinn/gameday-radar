@@ -33,7 +33,7 @@ SOFI = dict(slug="sofi", name="SoFi Stadium", match=r"sofi stadium",
 
 esc = html.escape
 
-BACKBAR = """<nav class="backbar"><a class="back" href="/" data-back>‹ Back to games</a>{extra}</nav>"""
+BACKBAR = """<nav class="backbar"><a class="back" href="/app/" data-back>‹ Back to games</a>{extra}</nav>"""
 BACKJS = """<script>
 // Back to games: return to the app screen you came from (keeps your place); otherwise open the app.
 document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){
@@ -176,8 +176,8 @@ def wrap(title, desc, body):
 </head>
 <body>
 <header class="nav"><div class="wrap">
-  <a class="brand" href="/about"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
-  <nav><a href="/about">About</a><a href="/support">Support</a><a href="/">Open the app</a></nav>
+  <a class="brand" href="/"><img src="/icon-192.png" alt=""><span>Game<b>Day</b> <i>Radar</i></span></a>
+  <nav><a href="/">About</a><a href="/support">Support</a><a href="/app/">Open the app</a></nav>
 </div></header>
 
 <main class="wrap doc stadium">
@@ -186,7 +186,7 @@ def wrap(title, desc, body):
 
 <footer><div class="wrap">
   <span>© 2026 GameDay Radar · gamedayradarapp@gmail.com</span>
-  <span><a href="/about">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
+  <span><a href="/">About</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span>
 </div></footer>
 {BACKJS}
 {FAVJS}
