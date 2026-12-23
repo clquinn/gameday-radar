@@ -237,6 +237,18 @@
   .opt{display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--fg-muted);font-size:13px;font-weight:600;cursor:pointer;}
   .opt .ck{width:16px;height:16px;border-radius:5px;border:1px solid var(--fg-subtle);display:grid;place-items:center;font-size:11px;color:transparent;}
   .opt.on{border-color:var(--success);color:var(--fg);background:var(--success-bg);} .opt.on .ck{background:var(--success);border-color:var(--success);color:var(--primary-fg);}
+  .betrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 12px;margin-bottom:8px;}
+  .betrow .bt{flex:1;min-width:0;} .betrow .bt b{display:block;font-size:14px;} .betrow .bt small{display:block;color:var(--fg-subtle);font-size:12px;margin-top:2px;}
+  .betres{font-size:12px;font-weight:800;padding:5px 9px;border-radius:8px;white-space:nowrap;background:var(--muted);color:var(--fg-muted);}
+  .betres.won{background:rgba(61,220,132,.16);color:var(--success);} .betres.lost{background:rgba(239,68,68,.14);color:#ef4444;}
+  .betx{border:0;background:none;color:var(--fg-subtle);font-size:14px;cursor:pointer;padding:4px;}
+  .betadd{width:100%;border:1px dashed var(--border);background:none;color:var(--fg);font:inherit;font-weight:700;font-size:14px;padding:12px;border-radius:12px;cursor:pointer;}
+  .betform{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;} .betform .seg{margin-bottom:10px;}
+  .betgrid{display:flex;gap:8px;} .betgrid label{flex:1;display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--fg-subtle);text-transform:uppercase;letter-spacing:.04em;gap:4px;}
+  .betgrid input{width:100%;box-sizing:border-box;background:var(--muted);border:1px solid var(--border);border-radius:10px;color:var(--fg);font:inherit;font-size:16px;font-weight:700;padding:10px;}
+  .betwin{min-height:18px;font-size:13px;font-weight:700;color:var(--success);margin:10px 0 4px;}
+  .betsum{display:flex;gap:8px;margin-bottom:18px;} .betsum div{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;}
+  .betsum small{display:block;font-size:11px;color:var(--fg-subtle);text-transform:uppercase;letter-spacing:.05em;} .betsum b{font-size:20px;} .betsum .pos{color:var(--success);} .betsum .neg{color:#ef4444;}
   .savebtn{width:100%;border:0;background:var(--success);color:var(--primary-fg);font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:12px;cursor:pointer;margin-top:4px;}
   .schpick{margin:10px 0;} .schcount{font-size:13px;color:var(--fg-subtle);margin:-12px 0 10px;}
   .schrow{width:100%;display:flex;align-items:center;gap:4px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:0;margin-bottom:8px;color:var(--fg);}
@@ -345,6 +357,9 @@
       <div class="field hidden" id="adPrivacy"><label>Ad privacy</label>
         <div class="hint">Review or change your ad consent choices.</div>
         <a class="soonrow" href="gamedayradar://ad-privacy" style="color:inherit;text-decoration:none"><span class="sico">🔒</span><span class="stx"><b>Ad privacy choices</b></span></a></div>
+      <div class="field"><label>My bets</label>
+        <div class="hint">Keep track of your bets and see what you've won or lost. Saved on this phone.</div>
+        <button class="soonrow" id="betsBtn"><span class="sico">📝</span><span class="stx"><b>My bets</b><small>Your bets, open and settled</small></span><span class="go">›</span></button></div>
       <div class="field"><label>Stadium guides</label>
         <div class="hint">Parking, rideshare spots, transit and food for every NFL stadium.</div>
         <div class="infolinks"><a href="/stadiums/">🏟️ All stadium guides</a></div></div>
@@ -353,6 +368,8 @@
       <button class="savebtn" data-close>Save settings</button>
     </div>
   </div>
+
+  <div class="panel" id="bets"><div class="phead"><div class="back" data-close>‹</div><div class="pt">My bets</div></div><div class="pbody" id="betsBody"></div></div>
 
   <!-- High school finder. Only the owner sees it for now; everyone else gets the "coming" message. -->
   <div class="panel" id="schools">
@@ -702,6 +719,7 @@
   }
 
   function render(){
+    settleBets();
     document.getElementById('areaName').textContent=currentArea.name.split(',')[0];
     const list=document.getElementById('list');
     const rowHTML=(g,i)=>{
@@ -791,6 +809,101 @@
   }
   // Team badges hold 3 letters comfortably; 4- and 5-letter ones (WASH, UMASS) get smaller type so they stay inside.
   function abFs(ab,base){ const n=String(ab||'').length; return n<=3?base:n===4?Math.round(base*.78*10)/10:Math.round(base*.64*10)/10; }
+
+  // ---- My bets: a personal log of bets, kept on this phone only (no login). GameDay Radar doesn't take bets. ----
+  let myBets=(()=>{ try{ const v=JSON.parse(localStorage.getItem('gdr_bets')||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } })();
+  const saveBets=()=>{ try{ localStorage.setItem('gdr_bets',JSON.stringify(myBets)); }catch(e){} };
+  const BET_TYPES={ml:'Moneyline',spread:'Spread',total:'Over / Under'};
+  const money=n=>(n<0?'−$':'$')+Math.abs(n).toFixed(2).replace(/\.00$/,'');
+  const fmtOdds=o=>o>0?'+'+o:String(o);
+  const fmtLine=l=>l>0?'+'+l:String(l);
+  function betProfit(b){ const o=Number(b.odds)||-110, st=Number(b.stake)||0; return o>0? st*o/100 : st*100/Math.abs(o); }
+  function betPickText(b){
+    if(b.type==='total') return (b.pick==='over'?'Over ':'Under ')+b.line;
+    const t=b.pick==='a'?b.a:b.b; return t.name+(b.type==='spread'?' '+fmtLine(b.line):'');
+  }
+  function gradeBet(b,sa,sb){   // sa/sb = away/home final score
+    let d;
+    if(b.type==='total') d=(sa+sb-Number(b.line))*(b.pick==='over'?1:-1);
+    else { const mine=b.pick==='a'?sa:sb, theirs=b.pick==='a'?sb:sa; d=mine+(b.type==='spread'?Number(b.line):0)-theirs; }
+    return d>0?'won':d<0?'lost':'push';
+  }
+  function settleBets(){
+    if(!myBets.length) return; let changed=false;
+    const pool=[...(games||[]),...(typeof liveGames!=='undefined'&&liveGames||[])];
+    myBets.forEach(b=>{ if(b.result) return;
+      const g=pool.find(x=>x.id!=null && String(x.id)===String(b.gid) && x.lg===b.lg);
+      if(g && g.status==='final' && g.score && g.score.a!=null){ b.final=[Number(g.score.a),Number(g.score.b)]; b.result=gradeBet(b,b.final[0],b.final[1]); changed=true; } });
+    if(changed) saveBets();
+  }
+  function betNet(b){ return b.result==='won'?betProfit(b):b.result==='lost'?-(Number(b.stake)||0):0; }
+  function betRow(b,showGame){
+    const res=b.result?`<span class="betres ${b.result}">${b.result==='won'?'Won '+money(betProfit(b)):b.result==='lost'?'Lost '+money(Number(b.stake)||0):'Push'}</span>`
+      :`<span class="betres open">To win ${money(betProfit(b))}</span>`;
+    const game=showGame?`<small>${esc(b.a.name)} at ${esc(b.b.name)} · ${b.startISO?new Date(b.startISO).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}${b.final?' · Final '+b.final[0]+'–'+b.final[1]:''}</small>`:'';
+    return `<div class="betrow"><div class="bt"><b>${esc(betPickText(b))}</b><small>${BET_TYPES[b.type]} · ${money(Number(b.stake)||0)} at ${fmtOdds(Number(b.odds)||-110)}</small>${game}</div>${res}<button class="betx" data-delbet="${b.id}" aria-label="Delete this bet">✕</button></div>`;
+  }
+  function betsHTML(g){
+    const mine=myBets.filter(b=>String(b.gid)===String(g.id) && b.lg===g.lg);
+    return `<div class="sect" id="betSect"><h3>📝 My bets on this game</h3>`
+      +mine.map(b=>betRow(b,false)).join('')
+      +(g.status==='final'&&!mine.length?'':`<button class="betadd" id="betAdd">＋ Add my bet</button>`)
+      +`<div class="betform hidden" id="betForm">
+          <div class="seg" id="betType"><button data-v="ml" class="on">Moneyline</button><button data-v="spread">Spread</button><button data-v="total">Over/Under</button></div>
+          <div class="seg" id="betPick"></div>
+          <div class="betgrid">
+            <label id="betLineL" class="hidden">Line<input id="betLine" inputmode="decimal" placeholder="-3.5"></label>
+            <label>Odds<input id="betOdds" inputmode="numeric" placeholder="-110" value="-110"></label>
+            <label>Amount $<input id="betStake" inputmode="decimal" placeholder="20"></label>
+          </div>
+          <div class="betwin" id="betWin"></div>
+          <button class="savebtn" id="betSave">Save bet</button>
+        </div>
+        <div class="hint" style="font-size:11.5px;color:var(--fg-subtle);margin-top:8px">Just a log for you, saved on this phone. GameDay Radar doesn't take bets. All your bets: Settings ⚙ › My bets.</div></div>`;
+  }
+  function wireBets(g,i){
+    const sect=document.getElementById('betSect'); if(!sect) return;
+    sect.querySelectorAll('[data-delbet]').forEach(el=>el.onclick=()=>{ myBets=myBets.filter(b=>b.id!==el.dataset.delbet); saveBets(); openDetail(i); });
+    const add=document.getElementById('betAdd'), form=document.getElementById('betForm'); if(!add) return;
+    let type='ml', pick='a';
+    const $=id=>document.getElementById(id);
+    function drawPick(){
+      const opts=type==='total'?[['over','Over'],['under','Under']]:[['a',g.a.name],['b',g.b.name]];
+      if(!opts.some(o=>o[0]===pick)) pick=opts[0][0];
+      $('betPick').innerHTML=opts.map(o=>`<button data-v="${o[0]}" class="${o[0]===pick?'on':''}">${esc(o[1])}</button>`).join('');
+      $('betPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{ pick=b.dataset.v; drawPick(); });
+      $('betLineL').classList.toggle('hidden',type==='ml');
+      $('betLine').placeholder=type==='total'?'47.5':'-3.5';
+      drawWin();
+    }
+    function vals(){ return {odds:parseFloat($('betOdds').value), stake:parseFloat($('betStake').value), line:parseFloat($('betLine').value)}; }
+    function drawWin(){ const v=vals();
+      $('betWin').textContent = v.stake>0 && v.odds && Math.abs(v.odds)>=100 ? 'To win '+money(betProfit({odds:v.odds,stake:v.stake})) : ''; }
+    $('betType').querySelectorAll('button').forEach(b=>b.onclick=()=>{ type=b.dataset.v; $('betType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); drawPick(); });
+    ['betOdds','betStake','betLine'].forEach(id=>$(id).oninput=drawWin);
+    add.onclick=()=>{ form.classList.remove('hidden'); add.classList.add('hidden'); drawPick(); $('betStake').focus(); };
+    $('betSave').onclick=()=>{ const v=vals(); let bad='';
+      if(!(v.stake>0)) bad='Enter the amount you bet.';
+      else if(!(Math.abs(v.odds)>=100)) bad='Odds look like -110 or +150.';
+      else if(type!=='ml' && isNaN(v.line)) bad=type==='total'?'Enter the total, like 47.5.':'Enter the spread, like -3.5.';
+      if(bad){ $('betWin').textContent=bad; return; }
+      myBets.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), gid:String(g.id), lg:g.lg, startISO:g.startISO||'',
+        a:{ab:g.a.ab,name:g.a.name}, b:{ab:g.b.ab,name:g.b.name}, type, pick, line:type==='ml'?null:v.line, odds:v.odds, stake:v.stake, made:new Date().toISOString()});
+      saveBets(); settleBets(); openDetail(i); };
+  }
+  function drawBets(){
+    settleBets();
+    const open=myBets.filter(b=>!b.result).sort((x,y)=>String(x.startISO).localeCompare(String(y.startISO)));
+    const done=myBets.filter(b=>b.result).sort((x,y)=>String(y.startISO).localeCompare(String(x.startISO)));
+    const net=done.reduce((t,b)=>t+betNet(b),0), w=done.filter(b=>b.result==='won').length, l=done.filter(b=>b.result==='lost').length, pu=done.length-w-l;
+    let h=`<div class="betsum"><div><small>Record</small><b>${w}–${l}${pu?'–'+pu:''}</b></div><div><small>Net</small><b class="${net>0?'pos':net<0?'neg':''}">${net>0?'+':''}${money(net)}</b></div><div><small>Open</small><b>${open.length}</b></div></div>`;
+    if(!myBets.length) h+=`<div class="noplaces">No bets yet. Open any game and tap <b>＋ Add my bet</b>.</div>`;
+    if(open.length) h+=`<div class="sect"><h3>Waiting on the game</h3>${open.map(b=>betRow(b,true)).join('')}<div class="hint" style="font-size:11.5px;color:var(--fg-subtle)">Bets get marked won or lost when the final score shows in the app. If one stays open, open that game's day once.</div></div>`;
+    if(done.length) h+=`<div class="sect"><h3>Settled</h3>${done.map(b=>betRow(b,true)).join('')}</div>`;
+    h+=`<div class="hint" style="font-size:11.5px;color:var(--fg-subtle);line-height:1.5">Saved on this phone only. GameDay Radar doesn't take bets. If betting stops being fun, call 1-800-GAMBLER.</div>`;
+    const body=document.getElementById('betsBody'); body.innerHTML=h;
+    body.querySelectorAll('[data-delbet]').forEach(el=>el.onclick=()=>{ myBets=myBets.filter(b=>b.id!==el.dataset.delbet); saveBets(); drawBets(); });
+  }
   function openDetail(i){
     const g=games[i];const live=g.status==="live"&&g.score;
     const fin=g.status==="final"&&g.score;const dwA=fin&&g.score.a>g.score.b,dwB=fin&&g.score.b>g.score.a;
@@ -821,6 +934,7 @@
       <button class="followbtn ${myTeams.includes(g.b.ab)?'on':''}" data-team="${g.b.ab}"><span class="fs">${myTeams.includes(g.b.ab)?'★':'☆'}</span> ${g.b.name}</button>
     </div></div>`;
 
+    if(!isEvent(g) && g.id!=null) html+=betsHTML(g);
     html+=nflLocalHTML(g);
     // portable services the user owns that carry this game
     const myPortHere=myPortable().filter(p=>carriesGame(p,g)===true);
@@ -870,6 +984,7 @@
         +`<div class="hint" style="font-size:12px;color:var(--fg-subtle);margin-top:8px">Local channels depend on your area and plan. We may earn a commission if you sign up.</div></div>`;
     }
     document.getElementById('detailBody').innerHTML=html;
+    wireBets(g,i);
     document.querySelectorAll('#detailBody [data-team]').forEach(el=>el.onclick=()=>{
       const t=el.dataset.team;
       if(myTeams.includes(t)) myTeams=myTeams.filter(x=>x!==t); else myTeams.push(t);
@@ -921,6 +1036,7 @@
       saveSettings();o.classList.toggle('on',myStreaming.includes(s));render();});
   }
 
+  document.getElementById('betsBtn').onclick=()=>{ const p=document.getElementById('bets'); p.scrollTop=0; drawBets(); p.classList.add('open'); };
   document.getElementById('gear').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('settings');p.scrollTop=0;p.classList.add('open');};
   // Refresh: pull the latest scores and games right now (they also update on their own every minute).
   document.getElementById('refresh').onclick=async()=>{const r=document.getElementById('refresh'); if(r.dataset.busy) return; r.dataset.busy='1';
