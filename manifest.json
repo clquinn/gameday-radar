@@ -2,7 +2,7 @@
   "name": "GameDay Radar",
   "short_name": "GameDay",
   "description": "What's on today and where to watch it.",
-  "start_url": "/",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

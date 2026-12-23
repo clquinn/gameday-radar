@@ -4,7 +4,7 @@ import WebKit
 /// GameDay Radar for iPhone: the app's own site, full screen, with native touches
 /// (pull down to refresh, swipe back, an offline screen, and outside links opening in Safari or their own apps).
 final class WebViewController: UIViewController {
-    private static let site = URL(string: "https://www.gamedayradarapp.com/")!
+    private static let site = URL(string: "https://www.gamedayradarapp.com/app/")!
     private static let background = UIColor(red: 0.043, green: 0.059, blue: 0.078, alpha: 1)   // #0b0f14
 
     private var web: WKWebView!

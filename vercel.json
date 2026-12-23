@@ -1,0 +1,8 @@
+{
+  "redirects": [
+    { "source": "/", "has": [{ "type": "header", "key": "user-agent", "value": ".*GameDayRadar.*" }], "destination": "/app/", "permanent": false },
+    { "source": "/about", "destination": "/", "permanent": true },
+    { "source": "/about/", "destination": "/", "permanent": true },
+    { "source": "/app", "destination": "/app/", "permanent": true }
+  ]
+}
