@@ -142,3 +142,5 @@ footer a{color:var(--fg-muted);margin-left:16px;text-decoration:none}
 .stadium .favstar .st{font-size:22px}
 .stadium .favstar.on{border-color:#f5c542;background:rgba(245,197,66,.12)}
 .stadium #myfavs h2{color:#f5c542}
+
+.steps{margin:0 0 18px;padding-left:22px;display:grid;gap:16px}.steps li{line-height:1.5}.steps .cbtn{display:inline-block;margin-top:8px;text-decoration:none}

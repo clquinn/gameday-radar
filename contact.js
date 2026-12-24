@@ -17,7 +17,7 @@
     document.getElementById("clabMsg").textContent = t.msg;
     f.message.required = t.need; say(""); }
   f.addEventListener("change", e => { if (e.target.name === "type") show(); });
-  const start = f.dataset.start || "tester"; f.type.value = start;
+  const start = f.dataset.start || "problem"; f.type.value = start;
   if (location.hash === "#problem" || location.hash === "#idea") f.type.value = location.hash.slice(1);
   show();
   f.addEventListener("submit", async e => {
