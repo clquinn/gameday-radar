@@ -73,11 +73,14 @@ jobs:
           # Errors also go up as annotations, so they show on the run page without signing in to GitHub.
           shout(){ grep -E "error:|error -|\*\* .* FAILED|No profiles|No signing|requires a provisioning|not available|Authentication|Unable to|forbidden|FORBIDDEN|denied" "$1" \
                    | grep -v "^ *$" | sort -u | head -n 12 | while IFS= read -r l; do echo "::error title=TestFlight $2::${l:0:400}"; done; }
+          # Each cloud Mac is brand new, so it can't hold a signing certificate. Build the archive unsigned, then
+          # let Apple sign it in the cloud while exporting (cloud-managed distribution certificate, via the API key).
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8"
                 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           xcodebuild -project GameDayRadar.xcodeproj -scheme GameDayRadar -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/GameDayRadar.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION=${{ github.run_number }} "${AUTH[@]}" archive > "$RUNNER_TEMP/archive.log" 2>&1 \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive > "$RUNNER_TEMP/archive.log" 2>&1 \
             || { tail -n 40 "$RUNNER_TEMP/archive.log"; shout "$RUNNER_TEMP/archive.log" archive; exit 1; }
           tail -n 15 "$RUNNER_TEMP/archive.log"
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
