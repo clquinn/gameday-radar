@@ -70,6 +70,10 @@ jobs:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
+          # Apple only accepts uploads built with the iOS 26 SDK or later, so use the newest Xcode 26+ on this Mac.
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1)
+          if [ -z "$XC" ]; then echo "::error title=TestFlight Xcode::No Xcode 26 or later on this Mac. Installed: $(ls -d /Applications/Xcode*.app | xargs -n1 basename | tr '\n' ' ')"; exit 1; fi
+          export DEVELOPER_DIR="$XC/Contents/Developer"; echo "Using $XC"; xcodebuild -version
           # Errors also go up as annotations, so they show on the run page without signing in to GitHub.
           shout(){ grep -E "error:|error -|\*\* .* FAILED|No profiles|No signing|requires a provisioning|not available|Authentication|Unable to|forbidden|FORBIDDEN|denied" "$1" \
                    | grep -v "^ *$" | sort -u | head -n 12 | while IFS= read -r l; do echo "::error title=TestFlight $2::${l:0:400}"; done; }
