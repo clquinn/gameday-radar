@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import UserNotifications
 
 /// GameDay Radar for iPhone: the app's own site, full screen, with native touches
 /// (pull down to refresh, swipe back, an offline screen, and outside links opening in Safari or their own apps).
@@ -38,6 +39,9 @@ final class WebViewController: UIViewController {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
         config.applicationNameForUserAgent = "Mobile/15E148 GameDayRadariOS/\(version)"
             + (ProcessInfo.processInfo.arguments.contains("-ci") ? " GameDayRadarCI" : "")
+
+        // Game alerts: the page asks for a reminder before kickoff, and the phone schedules it.
+        config.userContentController.add(GameAlerts.handler(for: self), name: "gdr")
 
         web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
@@ -115,6 +119,11 @@ final class WebViewController: UIViewController {
     // Links that leave the app: streaming services, email, phone numbers, the App Store...
     private func openOutside(_ url: URL) {
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    }
+
+    /// Runs a line of JavaScript on the page (used to tell it a reminder was set or removed).
+    func tellPage(_ js: String) {
+        web?.evaluateJavaScript(js, completionHandler: nil)
     }
 
     private func isOurSite(_ url: URL) -> Bool {

@@ -1,7 +1,7 @@
 name: iPhone app
 on:
   push:
-    branches: [ios-app, main]
+    branches: [ios-app, 'ios-*', main]
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
