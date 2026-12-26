@@ -306,6 +306,7 @@
     <div class="offbar hidden" id="offBar" role="status"></div>
     <div class="count" id="count"></div>
     <div class="loadrow hidden" id="loadRow" role="status"><span class="spin" aria-hidden="true"></span>Getting the latest games…</div>
+    <div class="count hidden" id="emptyMsg"><span id="emptyTxt"></span> <button type="button" id="emptyBtn" style="background:none;border:0;padding:8px 0;font:inherit;font-weight:700;color:#6ea8ff;cursor:pointer"></button></div>
     <div class="list" id="list"></div>
     <div class="foot">Showing real games from the live feed. Turn on Demo mode in Settings ⚙ to preview sample live scores.</div>
   </div>
@@ -1137,7 +1138,18 @@
   const allT=document.getElementById('allToggle');
   allT.classList.toggle('on', allMode);
   allT.onclick=()=>{ allMode=!allMode; allT.classList.toggle('on',allMode); try{localStorage.setItem('gdr_all',JSON.stringify(allMode));}catch(e){} render(); if(!demoMode) fetchLive(); };
-  let statusFilter=(()=>{ try{ return localStorage.getItem('gdr_status')||'upcoming'; }catch(e){ return 'upcoming'; } })();
+  let statusFilter=(()=>{ try{ return localStorage.getItem('gdr_view')||'upcoming'; }catch(e){ return 'upcoming'; } })();   // Settings → Default view only (gdr_status, the old key, also kept every tap)
+  // An empty tab with games under another tab (or hidden by a switch): say so, with one tap to see them.
+  function showEmptyHelp(empty, switched){
+    const box=document.getElementById('emptyMsg'), btn=document.getElementById('emptyBtn');
+    const all=[...document.querySelectorAll('.game')], c=s=>all.filter(g=>g.dataset.status===s).length;
+    const to=switched&&c(statusFilter)?statusFilter:['live','upcoming','final'].find(s=>s!==statusFilter&&c(s));
+    box.classList.toggle('hidden', !(empty&&to)); if(!empty||!to) return;
+    const k=c(to), what=k+' '+to+' game'+(k===1?'':'s');
+    document.getElementById('emptyTxt').textContent=to===statusFilter?'Free only or My teams is hiding '+what+'.':'There '+(k===1?'is ':'are ')+what+' on this day.';
+    btn.textContent='Show '+(k===1?'it':'them');
+    btn.onclick=()=>{ freeT.classList.remove('on'); teamsT.classList.remove('on'); setStatus(to,false); };
+  }
   function applyFilters(){const fo=freeT.classList.contains('on'),fav=teamsT.classList.contains('on');let n=0;
     const ld=document.getElementById('liveDot'); if(ld) ld.classList.toggle('on', games.some(g=>g.status==='live'));
     document.querySelectorAll('.game').forEach(g=>{let show=true;
@@ -1148,6 +1160,7 @@
     document.querySelectorAll('.sportbanner').forEach(bn=>{ let vis=false,el=bn.nextElementSibling;
       while(el && !el.classList.contains('sportbanner')){ if(el.classList.contains('game')&&!el.classList.contains('hidden')){vis=true;break;} el=el.nextElementSibling; }
       bn.classList.toggle('hidden',!vis); });
+    showEmptyHelp(n===0 && liveLoading===0, fo||fav);
     // While the live feed is still answering, an empty list means "not here yet", not "no games"
     const waiting=liveLoading>0 && n===0;
     document.getElementById('loadRow').classList.toggle('hidden',!waiting);
@@ -1156,11 +1169,12 @@
     document.getElementById('count').textContent=waiting?'':n+" "+lbl+" game"+(n===1?"":"s")+" today"+(top25?" · Top 25 only":"");}
   function setStatus(v,save){ statusFilter=v;
     document.querySelectorAll('#statusseg button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
-    document.querySelectorAll('#statusDefault button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
-    if(save){ try{localStorage.setItem('gdr_status',v);}catch(e){} }
+    if(save||!setStatus.ready) document.querySelectorAll('#statusDefault button').forEach(x=>x.classList.toggle('on',x.dataset.s===v));
+    setStatus.ready=true;
+    if(save){ try{localStorage.setItem('gdr_view',v);}catch(e){} }
     applyFilters();
   }
-  document.querySelectorAll('#statusseg button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,true));
+  document.querySelectorAll('#statusseg button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,false));   // just for now; the next open starts on the default view
   document.querySelectorAll('#statusDefault button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s,true));
   setStatus(statusFilter,false);
   const LVLN={collegiate:'College',pro:'Pro'};
@@ -1476,7 +1490,12 @@
   applyTheme(curTheme);
   document.querySelectorAll('#themeSeg button').forEach(b=>b.onclick=()=>{ curTheme=b.dataset.t; try{localStorage.setItem('gdr_theme',curTheme);}catch(e){} applyTheme(curTheme); });
   setLevel(curLevel,false);   // relabel sport chips for the saved level + fetch its league
-  setInterval(fetchLive, 60000);
+  // Phones keep the app in memory for days. Coming back on a new day starts fresh on that day;
+  // coming back the same day pulls the latest games right away.
+  const openedOn=ymd(new Date()); let lastTick=Date.now();
+  function cameBack(){ if(ymd(new Date())!==openedOn) location.reload(); else if(!demoMode) fetchLive(); }
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') cameBack(); });
+  setInterval(()=>{ const gap=Date.now()-lastTick; lastTick=Date.now(); if(gap>5*60000) cameBack(); else fetchLive(); }, 60000);
 </script>
 </body>
 </html>
