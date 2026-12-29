@@ -173,6 +173,21 @@
   .sportbanner:first-child{margin-top:4px;}
   .foot{text-align:center;color:var(--fg-subtle);font-size:11px;padding:20px 16px 6px;}
 
+  /* Pull to refresh (replaces the old refresh button) */
+  .ptr{height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;color:var(--fg-muted);transition:height .2s ease;}
+  .ptr.drag{transition:none;} .ptr-i{display:inline-block;font-size:18px;transition:transform .2s ease;} .ptr.ready .ptr-i{transform:rotate(180deg);}
+  .ptr.busy .ptr-i{animation:ptrspin .8s linear infinite;} @keyframes ptrspin{to{transform:rotate(360deg);}}
+  /* Standings */
+  .stctl{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .stgrp{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+  .stgrp h3{margin:0;padding:10px 12px;font-size:14px;font-weight:800;color:var(--fg);border-bottom:1px solid var(--border);}
+  .sttab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .sttab th{font-size:11px;font-weight:700;color:var(--fg-subtle);text-align:right;padding:6px 10px;}
+  .sttab th:first-child,.sttab td:first-child{text-align:left;}
+  .sttab td{padding:8px 10px;border-top:1px solid var(--border);text-align:right;color:var(--fg);}
+  .sttab td .pos{display:inline-block;min-width:18px;color:var(--fg-subtle);font-size:11px;font-weight:700;}
+  .sttab td .rk{color:var(--primary);font-size:11px;font-weight:800;margin-right:4px;}
+  .stnote{font-size:13px;color:var(--fg-subtle);text-align:center;padding:24px 8px;}
   .panel{position:absolute;inset:0;background:var(--bg);transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);z-index:50;overflow-y:auto;} .panel.open{transform:translateX(0);}
   .phead{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;z-index:5;}
   .back{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--muted);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:18px;} .phead .pt{font-size:20px;font-weight:700;}
@@ -286,8 +301,9 @@
   </div>
   <div class="phone">
   <div class="scroll">
+    <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-i" id="ptrIcon">↻</span><span id="ptrText">Pull to refresh</span></div>
     <div class="top">
-      <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="refresh" title="Refresh scores">🔄</div><div class="icn" id="gear" title="Settings">⚙️</div></div></div>
+      <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="standingsBtn" title="Standings" role="button" aria-label="Standings">🏆</div><div class="icn" id="gear" title="Settings">⚙️</div></div></div>
       <div class="datebar"><div class="nav" data-nav="prev">‹</div><div class="today">Today <span>· Tue, Dec 15</span></div><div class="nav" data-nav="next">›</div>
         <div class="areabtn" id="areaBtn"><span class="pin">📍</span><span class="an" id="areaName">Dallas</span><span class="cx">▾</span></div></div>
       <div class="week" id="week"></div>
@@ -322,6 +338,17 @@
     </div>
   </div>
 
+  <div class="panel" id="standings">
+    <div class="phead"><div class="back" data-close>‹</div><div class="pt">Standings</div></div>
+    <div class="pbody">
+      <div class="stctl">
+        <div class="seg" id="stLevel"><button data-v="collegiate">College</button><button data-v="pro">Pros</button></div>
+        <select class="pick" id="stSport" aria-label="Sport"></select>
+        <select class="pick hidden" id="stLeague" aria-label="League"></select>
+      </div>
+      <div id="stBody"></div>
+    </div>
+  </div>
   <div class="panel" id="settings">
     <div class="phead"><div class="back" data-close>‹</div><div class="pt">Settings</div></div>
     <div class="pbody">
@@ -1080,11 +1107,67 @@
 
   document.getElementById('betsBtn').onclick=()=>{ const p=document.getElementById('bets'); p.scrollTop=0; drawBets(); p.classList.add('open'); };
   document.getElementById('gear').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('settings');p.scrollTop=0;p.classList.add('open');};
-  // Refresh: pull the latest scores and games right now (they also update on their own every minute).
-  document.getElementById('refresh').onclick=async()=>{const r=document.getElementById('refresh'); if(r.dataset.busy) return; r.dataset.busy='1';
-    r.style.transition='transform .6s ease';r.style.transform='rotate(360deg)';
-    try{ if(demoMode) render(); else await fetchLive(); }catch(e){}
-    setTimeout(()=>{r.style.transition='';r.style.transform='';delete r.dataset.busy;},620);};
+  // Refresh: pull down on the home screen, like other apps (scores also update on their own every minute).
+  async function refreshNow(){ try{ if(demoMode) render(); else await fetchLive(); }catch(e){} }
+  (function pullToRefresh(){
+    const sc=document.querySelector('.phone .scroll'), ptr=document.getElementById('ptr'), txt=document.getElementById('ptrText');
+    if(!sc||!ptr) return;
+    const TRIGGER=70, MAX=110; let y0=null, pull=0, busy=false;
+    sc.addEventListener('touchstart',e=>{ if(busy||sc.scrollTop>0||document.querySelector('.panel.open')) { y0=null; return; } y0=e.touches[0].clientY; pull=0; },{passive:true});
+    sc.addEventListener('touchmove',e=>{ if(y0===null) return; const dy=e.touches[0].clientY-y0;
+      if(dy<=0||sc.scrollTop>0){ pull=0; ptr.style.height='0px'; return; }
+      pull=Math.min(MAX,dy*0.5); ptr.classList.add('drag'); ptr.style.height=pull+'px';
+      ptr.classList.toggle('ready',pull>=TRIGGER*0.6); txt.textContent=pull>=TRIGGER*0.6?'Release to refresh':'Pull to refresh'; },{passive:true});
+    sc.addEventListener('touchend',async()=>{ if(y0===null) return; y0=null; ptr.classList.remove('drag');
+      if(pull<TRIGGER*0.6){ ptr.style.height='0px'; ptr.classList.remove('ready'); return; }
+      busy=true; ptr.classList.remove('ready'); ptr.classList.add('busy'); ptr.style.height='44px'; txt.textContent='Refreshing…';
+      const t0=Date.now(); await refreshNow(); await new Promise(r=>setTimeout(r,Math.max(0,500-(Date.now()-t0))));
+      ptr.classList.remove('busy'); ptr.style.height='0px'; txt.textContent='Pull to refresh'; busy=false; });
+  })();
+
+  // Standings (🏆, top right): conferences and divisions with each team's record, for College or Pros.
+  // Opens on the level and sport picked on the home screen.
+  const NO_TABLE=new Set(['golf','tennis','racing','mma']);
+  const stState={level:'pro',sport:'football',league:null,cache:{}};
+  function stSports(level){ const seen=new Set(); return sportsFor(level).filter(s=>s.lgs.length&&!NO_TABLE.has(s.sp)&&!seen.has(s.sp)&&seen.add(s.sp)); }
+  function stLeagueName(lg){ return LEAGUE_NAME[lg]||({nfl:'NFL',nba:'NBA',wnba:'WNBA',mlb:'MLB',nhl:'NHL'})[lg]||(/^womens-/.test(lg)?'Women’s':/^mens-/.test(lg)||lg==='college-hockey'?'Men’s':lg.replace(/-/g,' ')); }
+  function stDraw(){
+    const L=stSports(stState.level); if(!L.some(s=>s.sp===stState.sport)) stState.sport=(L.find(s=>s.sp===stState.sport.split('-')[0])||L[0]||{}).sp;
+    document.querySelectorAll('#stLevel button').forEach(b=>b.classList.toggle('on',b.dataset.v===stState.level));
+    const ss=document.getElementById('stSport'), sl=document.getElementById('stLeague');
+    ss.innerHTML=L.map(s=>`<option value="${s.sp}"${s.sp===stState.sport?' selected':''}>${s.e} ${esc(chipName(s))}</option>`).join('');
+    const info=L.find(s=>s.sp===stState.sport); const lgs=info?info.lgs:[];
+    if(!lgs.includes(stState.league)) stState.league=lgs[0]||null;
+    sl.classList.toggle('hidden',lgs.length<2);
+    sl.innerHTML=lgs.map(lg=>`<option value="${lg}"${lg===stState.league?' selected':''}>${esc(stLeagueName(lg))}</option>`).join('');
+    stLoad();
+  }
+  async function stLoad(){
+    const body=document.getElementById('stBody'), lg=stState.league;
+    if(!lg){ body.innerHTML='<div class="stnote">No standings for this sport yet.</div>'; return; }
+    if(demoMode&&!stState.cache[lg]){ /* standings are always real data */ }
+    body.innerHTML='<div class="stnote">Loading standings…</div>';
+    try{
+      const d=stState.cache[lg]||await fetch('/api/standings?league='+encodeURIComponent(lg)).then(r=>r.json());
+      if(stState.league!==lg) return;   // picked something else while this loaded
+      if(!d.error) stState.cache[lg]=d;
+      body.innerHTML=stHtml(d);
+    }catch(e){ body.innerHTML='<div class="stnote">Couldn’t load standings. Pull down on the home screen or try again in a minute.</div>'; }
+  }
+  function stHtml(d){
+    if(d.error) return '<div class="stnote">Couldn’t load standings right now. Try again in a minute.</div>';
+    if(!d.groups||!d.groups.length) return `<div class="stnote">${esc(d.note||'No standings published for this league right now.')}</div>`;
+    const anyConf=d.groups.some(g=>g.teams.some(t=>t.conf)), anyGb=d.groups.some(g=>g.teams.some(t=>t.gb&&t.gb!=='-')), anyPts=d.groups.some(g=>g.teams.some(t=>t.points));
+    const head=`<tr><th>Team</th><th>${anyConf?'Overall':'Record'}</th>${anyConf?'<th>Conf</th>':''}${anyPts?'<th>Pts</th>':''}${anyGb?'<th>GB</th>':''}<th>Strk</th></tr>`;
+    const poll=d.poll?`<div class="stgrp"><h3>${esc(d.poll.name)}</h3><table class="sttab"><tr><th>Team</th><th>Record</th></tr>${d.poll.teams.map(t=>`<tr><td><span class="pos">${t.rank}</span>${esc(t.name)}</td><td>${esc(t.record)}</td></tr>`).join('')}</table></div>`:'';
+    return (d.season?`<div class="hint" style="margin-bottom:10px">${esc(d.season)}</div>`:'')+poll+d.groups.map(g=>`<div class="stgrp"><h3>${esc(g.name)}</h3><table class="sttab">${head}${g.teams.map((t,i)=>
+      `<tr><td><span class="pos">${i+1}</span>${t.rank?`<span class="rk">#${t.rank}</span>`:''}${esc(t.short||t.name)}</td><td>${esc(t.record)}</td>${anyConf?`<td>${esc(t.conf)}</td>`:''}${anyPts?`<td>${esc(t.points)}</td>`:''}${anyGb?`<td>${esc(t.gb)}</td>`:''}<td>${esc(t.streak)}</td></tr>`).join('')}</table></div>`).join('');
+  }
+  document.getElementById('standingsBtn').onclick=()=>{ window.scrollTo(0,0); stState.level=curLevel; stState.sport=curSport; stState.league=null;
+    const p=document.getElementById('standings'); p.scrollTop=0; stDraw(); p.classList.add('open'); };
+  document.querySelectorAll('#stLevel button').forEach(b=>b.onclick=()=>{ stState.level=b.dataset.v; stState.league=null; stDraw(); });
+  document.getElementById('stSport').onchange=e=>{ stState.sport=e.target.value; stState.league=null; stDraw(); };
+  document.getElementById('stLeague').onchange=e=>{ stState.league=e.target.value; stLoad(); };
   document.getElementById('areaBtn').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('areas');p.scrollTop=0;p.classList.add('open');};
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.panel').classList.remove('open'));
 
