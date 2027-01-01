@@ -37,7 +37,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.ads.mediation.admob.AdMobAdapter;
 import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.AdSize;
@@ -133,7 +132,11 @@ public class MainActivity extends ComponentActivity {
                 Uri u = r.getUrl();
                 if ("gamedayradar".equals(u.getScheme())) {
                     if ("ad-privacy".equals(u.getHost())) {
-                        UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, e -> tellSiteAboutAdPrivacy());
+                        UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, e -> {
+                            tellSiteAboutAdPrivacy();
+                            if (consent.canRequestAds()) startAds();
+                            else { dropBanner(); adHolder.setVisibility(View.GONE); }
+                        });
                     }
                     return true;
                 }
@@ -240,7 +243,7 @@ public class MainActivity extends ComponentActivity {
                 }),
                 e -> {
                     Log.w(TAG, "consent info: " + e.getMessage());
-                    startAds();
+                    startAds();   // only goes ahead if consent from an earlier visit still allows ads
                 });
     }
 
@@ -252,8 +255,14 @@ public class MainActivity extends ComponentActivity {
 
     private void startAds() {
         if (adsStarted || isFinishing() || isDestroyed()) return;
+        // Google's rule: no ad requests, and no ads SDK start-up, until consent allows it.
+        if (consent == null || !consent.canRequestAds()) { Log.i(TAG, "ads off: no consent yet"); return; }
         adsStarted = true;
-        MobileAds.initialize(this, status -> runOnUiThread(() -> adHolder.post(this::loadBanner)));
+        MobileAds.initialize(this, status -> runOnUiThread(() -> {
+            // Tells Google's ads SDK about the app's WebView, as AdMob asks of WebView apps.
+            try { MobileAds.registerWebView(web); } catch (Throwable t) { Log.w(TAG, "registerWebView: " + t.getMessage()); }
+            adHolder.post(this::loadBanner);
+        }));
     }
 
     private void loadBanner() {
@@ -284,14 +293,8 @@ public class MainActivity extends ComponentActivity {
         // Hold the space while the ad loads so nothing jumps under the person's finger.
         adHolder.setVisibility(View.VISIBLE);
 
-        AdRequest.Builder request = new AdRequest.Builder();
-        if (!consent.canRequestAds()) {
-            // Consent status couldn't be confirmed: ask only for non-personalized ads.
-            Bundle extras = new Bundle();
-            extras.putString("npa", "1");
-            request.addNetworkExtrasBundle(AdMobAdapter.class, extras);
-        }
-        banner.loadAd(request.build());
+        if (!consent.canRequestAds()) { dropBanner(); adHolder.setVisibility(View.GONE); return; }   // consent taken back
+        banner.loadAd(new AdRequest.Builder().build());
     }
 
     private void dropBanner() {
