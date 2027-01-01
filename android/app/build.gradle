@@ -13,7 +13,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode((System.getenv("GDR_VERSION_CODE") ?: "1").toInteger())   // the build number: always goes up, as Google Play requires
-        versionName "1.1.0"
+        versionName "1.1.1"
         buildConfigField "String", "SITE", '"https://www.gamedayradarapp.com/app/"'
     }
     buildFeatures { buildConfig true }
