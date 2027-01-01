@@ -208,6 +208,13 @@
   .streamrow .s small{flex-basis:100%;font-weight:500}   /* the note goes on its own line under the name */
   .pickcard{display:flex;align-items:center;gap:12px;margin:10px 12px 14px;padding:14px;border:1px solid var(--primary);border-radius:14px;background:var(--card);}
   .pickcard>div{flex:1;min-width:0;} .pickcard b{display:block;font-size:15px;} .pickcard small{display:block;margin-top:2px;font-size:13px;color:var(--fg-muted);}
+  .tvsheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;}
+  .tvbox{width:100%;max-width:520px;max-height:92%;overflow-y:auto;box-sizing:border-box;background:var(--card);border-top:1px solid var(--border);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));}
+  .tvbox h2{margin:0 0 6px;font-size:20px;font-weight:800;} .tvbox>p{margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--fg-muted);}
+  .tvbox .tvh{display:block;margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-subtle);}
+  .tvbox .tvhint{margin:-4px 0 8px;font-size:12px;color:var(--fg-subtle);}
+  .tvgo{display:block;width:100%;height:50px;margin-top:20px;font-size:16px;border-radius:14px;}
+  .tvbox small{display:block;margin-top:10px;text-align:center;font-size:12px;color:var(--fg-subtle);}
   .pickx{border:0;background:none;color:var(--fg-muted);font-size:16px;width:32px;height:32px;cursor:pointer;flex:none;}
   .watchbtn{border:0;background:var(--primary);color:var(--primary-fg);font:inherit;font-weight:700;font-size:12px;padding:8px 14px;border-radius:9px;cursor:pointer;text-decoration:none;flex:none;} .watchbtn.ghost{background:var(--muted);color:var(--fg-muted);border:1px solid var(--border);}
 
@@ -327,6 +334,14 @@
     <div class="foot">Showing real games from the live feed. Turn on Demo mode in Settings ⚙ to preview sample live scores.</div>
   </div>
 
+  <div class="tvsheet hidden" id="tvSheet" role="dialog" aria-modal="true" aria-labelledby="tvTitle"><div class="tvbox">
+    <h2 id="tvTitle">What do you watch on?</h2><p id="tvSub"></p>
+    <span class="tvh">Cable &amp; satellite</span><div class="tvhint" id="tvCableHint"></div><div class="optgrid" id="tvCable"></div>
+    <span class="tvh">Streaming TV</span><div class="optgrid" id="tvPort"></div>
+    <span class="tvh">Streaming apps you pay for</span><div class="optgrid" id="tvApps"></div>
+    <button class="watchbtn tvgo" id="tvGo">Looks right</button>
+    <small>You can change these any time in Settings.</small>
+  </div></div>
   <div class="panel" id="detail"><div class="phead"><div class="back" data-close>‹</div><div class="pt">Where to watch</div></div><div class="pbody" id="detailBody"></div></div>
 
   <div class="panel" id="areas">
@@ -726,6 +741,42 @@
     const l=document.getElementById('provArea').closest('.field'); p.scrollTop+=l.getBoundingClientRect().top-p.querySelector('.phead').getBoundingClientRect().bottom-16; };
   document.getElementById('pickNo').onclick=()=>{ try{ localStorage.setItem('gdr_nopick','1'); }catch(e){} showPickCard(); };
   showPickCard();
+  // TV services sheet. First open: the common ones come pre-checked and it can't be skipped, so everyone
+  // sees it once. Every 3 months after that it asks again whether anything changed.
+  const TV_KEY='gdr_tvseen', TV_EVERY=90*864e5;
+  const BIG_CABLE=['Spectrum','Xfinity','Cox','DirecTV Satellite','Dish','AT&T U-verse'];   // biggest first
+  let tvFirst=false, tvCableDone=false;
+  const tvOpen=()=>!document.getElementById('tvSheet').classList.contains('hidden');
+  // Check the biggest cable company where they are, once we know who serves their ZIP.
+  function tvPickCable(){ if(!tvFirst||tvCableDone) return; const here=localNames(); if(!here) return; tvCableDone=true;
+    const big=BIG_CABLE.find(n=>here.includes(n))||here[0]; if(big&&!myProviders.includes(big)){ myProviders.push(big); saveSettings(); loadChannels(); } }
+  function drawTvSheet(){
+    if(!tvOpen()) return;
+    const here=localNames(), cable=here||PROVIDERS.filter(p=>p.type==="area").map(p=>p.name);
+    document.getElementById('tvCableHint').textContent=here?`Serving ${String(currentArea.name).split(',')[0]}`:(tvFirst?'Finding the ones near you…':'');
+    document.getElementById('tvCable').innerHTML=cable.map(n=>optHTML(n,myProviders.includes(n))).join('');
+    document.getElementById('tvPort').innerHTML=PROVIDERS.filter(p=>p.type==="portable").map(p=>optHTML(p.name,myProviders.includes(p.name))).join('');
+    document.getElementById('tvApps').innerHTML=ALL_STREAMING.map(n=>optHTML(n,myStreaming.includes(n))).join('');
+    document.querySelectorAll('#tvCable .opt,#tvPort .opt').forEach(o=>o.onclick=()=>{ const p=o.dataset.opt; tvCableDone=true;
+      myProviders=myProviders.includes(p)?myProviders.filter(x=>x!==p):[...myProviders,p]; saveSettings(); buildOpts(); render(); loadChannels(); });
+    document.querySelectorAll('#tvApps .opt').forEach(o=>o.onclick=()=>{ const n=o.dataset.opt;
+      myStreaming=myStreaming.includes(n)?myStreaming.filter(x=>x!==n):[...myStreaming,n]; saveSettings(); buildOpts(); render(); });
+  }
+  function tvCheck(){
+    let last=0; try{ last=+localStorage.getItem(TV_KEY)||0; }catch(e){}
+    if(last && Date.now()-last<TV_EVERY) return;
+    const fresh=!myProviders.length&&!myStreaming.length;
+    tvFirst=!last&&fresh;
+    if(tvFirst){ myProviders=['YouTube TV']; myStreaming=['Paramount+','Peacock','Prime Video','ESPN+']; saveSettings(); }
+    document.getElementById('tvTitle').textContent=tvFirst?'What do you watch on?':'Have your viewing services changed?';
+    document.getElementById('tvSub').textContent=tvFirst
+      ?"We checked the most common ones for you. Uncheck any you don't have, so we show the right channel for every game."
+      :'Check what you have now and uncheck anything you dropped, so your channels stay right.';
+    document.getElementById('tvSheet').classList.remove('hidden');
+    tvPickCable(); buildOpts(); render();
+  }
+  document.getElementById('tvGo').onclick=()=>{ try{ localStorage.setItem(TV_KEY,String(Date.now())); }catch(e){}
+    document.getElementById('tvSheet').classList.add('hidden'); tvFirst=false; showPickCard(); render(); };
   function saveSettings(){ showPickCard();  try{ localStorage.setItem('gdr_prov',JSON.stringify(myProviders)); localStorage.setItem('gdr_stream',JSON.stringify(myStreaming)); localStorage.setItem('gdr_area',JSON.stringify(currentArea.name)); }catch(e){} }
 
   const tagText={free:"Free",incl:"Included",sub:"Subscription",tv:"TV service"};
@@ -1103,6 +1154,7 @@
     document.querySelectorAll('#streamOpts .opt').forEach(o=>o.onclick=()=>{const s=o.dataset.opt;
       if(myStreaming.includes(s))myStreaming=myStreaming.filter(x=>x!==s);else myStreaming.push(s);
       saveSettings();o.classList.toggle('on',myStreaming.includes(s));render();});
+    tvPickCable(); drawTvSheet();
   }
 
   document.getElementById('betsBtn').onclick=()=>{ const p=document.getElementById('bets'); p.scrollTop=0; drawBets(); p.classList.add('open'); };
@@ -1113,7 +1165,7 @@
     const sc=document.querySelector('.phone .scroll'), ptr=document.getElementById('ptr'), txt=document.getElementById('ptrText');
     if(!sc||!ptr) return;
     const TRIGGER=70, MAX=110; let y0=null, pull=0, busy=false;
-    sc.addEventListener('touchstart',e=>{ if(busy||sc.scrollTop>0||document.querySelector('.panel.open')) { y0=null; return; } y0=e.touches[0].clientY; pull=0; },{passive:true});
+    sc.addEventListener('touchstart',e=>{ if(busy||sc.scrollTop>0||document.querySelector('.panel.open')||tvOpen()) { y0=null; return; } y0=e.touches[0].clientY; pull=0; },{passive:true});
     sc.addEventListener('touchmove',e=>{ if(y0===null) return; const dy=e.touches[0].clientY-y0;
       if(dy<=0||sc.scrollTop>0){ pull=0; ptr.style.height='0px'; return; }
       pull=Math.min(MAX,dy*0.5); ptr.classList.add('drag'); ptr.style.height=pull+'px';
@@ -1537,10 +1589,11 @@
   }
   setInterval(simTick,1000);
   applyDemo();
-  buildOpts();buildAreas();render();detectLocation();loadChannels();
+  buildOpts();buildAreas();render();detectLocation();loadChannels();tvCheck();
   setInterval(detectLocation, 10*60*1000);   // re-check location every 10 min so it follows you as you travel
   // Hooks for the Android app. Back button: close whatever is open; true = something was closed.
-  window.gdrBack=()=>{ const dlg=document.querySelector('dialog[open]'); if(dlg){ dlg.close(); return true; }
+  window.gdrBack=()=>{ if(tvOpen()) return true;   // the TV sheet only closes with its button
+    const dlg=document.querySelector('dialog[open]'); if(dlg){ dlg.close(); return true; }
     const show=document.querySelector('.logoshow.show'); if(show){ show.classList.remove('show'); return true; }
     const open=[...document.querySelectorAll('.panel.open')].pop(), x=open&&open.querySelector('[data-close]');
     if(x){ x.click(); return true; } return false; };
