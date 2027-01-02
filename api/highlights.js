@@ -27,21 +27,40 @@ export function parseChannel(xml, league) {
   return out;
 }
 
+// YouTube's feed server often answers 503 to cloud servers, especially several requests at once.
+// So: ask one channel at a time, retry a busy answer twice, and fall back to the last clips we got.
+const lastGood = new Map();   // channel id -> { clips, at }, kept while this server instance is warm
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchChannel(league, id, feeds) {
+  let status = 0, start;
+  for (const wait of [0, 600, 1800]) {
+    if (wait) await sleep(wait);
+    try {
+      const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, { headers: UA, signal: AbortSignal.timeout(5000) });
+      status = r.status;
+      const body = await r.text();
+      if (r.ok) {
+        const got = parseChannel(body, league);
+        if (got.length) { lastGood.set(id, { clips: got, at: Date.now() }); feeds.push({ league, status, clips: got.length }); return got; }
+        start = body.slice(0, 120);
+      }
+      if (status && status < 500 && status !== 429) break;   // not a busy answer: retrying won't help
+    } catch (e) { start = String((e && e.message) || e); }
+  }
+  const old = lastGood.get(id);
+  feeds.push({ league, status, clips: 0, start, stale: old ? old.clips.length : 0 });
+  return old ? old.clips : [];
+}
+
 export default async function handler(req, res) {
   const sport = String(req.query.sport || "all"), chans = CHANNELS[sport];
   if (!chans) { res.status(400).json({ error: "unknown sport" }); return; }
-  const feeds = [];   // what each channel feed answered, so an empty feed can be traced
-  const lists = await Promise.all(chans.map(async ([league, id]) => {
-    try {
-      const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, { headers: UA, signal: AbortSignal.timeout(6000) });
-      const body = await r.text();
-      const got = r.ok ? parseChannel(body, league) : [];
-      feeds.push({ league, status: r.status, clips: got.length, start: got.length ? undefined : body.slice(0, 120) });
-      return got;
-    } catch (e) { feeds.push({ league, error: String(e && e.message || e) }); return []; }
-  }));
+  const feeds = [], lists = [];
+  for (const [league, id] of chans) lists.push(await fetchChannel(league, id, feeds));
   const clips = lists.flat().sort((a, b) => b.when - a.when).slice(0, 40);
-  if (!clips.length) console.warn("highlights: no clips", JSON.stringify(feeds));
-  res.setHeader("Cache-Control", clips.length ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=60");
+  if (feeds.some((f) => !f.clips)) console.warn("highlights: feed trouble", JSON.stringify(feeds));
+  const allFresh = feeds.every((f) => f.clips);
+  res.setHeader("Cache-Control", !clips.length ? "s-maxage=30" : allFresh ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=90, stale-while-revalidate=900");
   res.status(200).json({ sport, clips, feeds, updated: Date.now() });
 }
