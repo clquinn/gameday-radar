@@ -390,8 +390,10 @@
     <div class="hltop"><div class="row"><div class="back" data-close>‹</div><h2>Highlights</h2></div><div class="nwchips" id="hlChips"></div></div>
   </div>
   <div class="panel" id="news">
-    <div class="phead"><div class="back" data-close>‹</div><div class="pt">News</div></div>
-    <div class="pbody"><div class="nwchips" id="nwChips"></div><div id="nwBody"></div></div>
+    <!-- The sport buttons live in the header, so they stay put while the stories scroll. -->
+    <div class="phead" style="flex-wrap:wrap;row-gap:10px;padding-bottom:10px"><div class="back" data-close>‹</div><div class="pt">News</div>
+      <div class="nwchips" id="nwChips" style="flex-basis:100%;margin:0 -16px;padding:0 16px"></div></div>
+    <div class="pbody"><div id="nwBody"></div></div>
   </div>
   <div class="panel" id="standings">
     <div class="phead"><div class="back" data-close>‹</div><div class="pt">Standings</div></div>
