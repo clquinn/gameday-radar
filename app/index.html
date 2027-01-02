@@ -86,7 +86,10 @@
   .splashInner{display:flex;flex-direction:column;align-items:center;gap:26px;transform-origin:top left;animation:splashswish 3.4s cubic-bezier(.55,0,.2,1) forwards;}
   @keyframes splashswish{0%,80%{transform:translate(0,0) scale(1);}88%{transform:translate(0,16px) scale(.97);}100%{transform:translate(-42vw,-40vh) scale(.14);}}
   @keyframes rblip{0%,100%{opacity:.25;}8%{opacity:1;}35%{opacity:.5;}}
-  .hicons{display:flex;gap:8px;}
+  .hicons{display:flex;gap:6px;margin-left:10px;flex:none;}
+  /* Four buttons and the logo on a small phone: tighten up so nothing touches. */
+  @media (max-width:400px){ .icn{width:34px;height:34px;border-radius:10px;} .hicons{gap:5px;} .brand h1{font-size:18px;} .brand h1 em{font-size:11px;margin-left:3px;} .brandmark{gap:8px;} }
+  @media (max-width:350px){ .brandmark .radar{display:none;} }
   .icn{width:38px;height:38px;border:1px solid var(--border);border-radius:11px;background:var(--muted);display:grid;place-items:center;font-size:17px;cursor:pointer;color:var(--fg-muted);}
   .icn:active{background:var(--muted);}
   .datebar{display:flex;align-items:center;gap:10px;margin-top:12px;}
@@ -203,7 +206,7 @@
   #highlights{background:#000;overflow:hidden;color:#fff;}
   .hlscroll{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;} .hlscroll::-webkit-scrollbar{display:none;}
   .hlslide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;}
-  .hlmedia{position:relative;width:100%;aspect-ratio:16/9;background:#111;} .hlslide.short .hlmedia{width:auto;height:72%;aspect-ratio:9/16;}
+  .hlmedia{position:relative;width:100%;aspect-ratio:16/9;background:#111;} .hlslide.short .hlmedia{width:100%;height:100%;aspect-ratio:auto;}   /* Shorts fill the screen, like TikTok */
   .hlmedia img,.hlmedia iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block;}
   .hlmedia .nwplay{cursor:pointer;}
   .hltop{position:absolute;top:0;left:0;right:0;z-index:3;padding:calc(12px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#000c,#0000);display:flex;flex-direction:column;gap:10px;}
@@ -337,7 +340,7 @@
   <div class="scroll">
     <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-i" id="ptrIcon">↻</span><span id="ptrText">Pull to refresh</span></div>
     <div class="top">
-      <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="hlBtn" title="Highlights" role="button" aria-label="Highlights">🎥</div><div class="icn" id="newsBtn" title="News" role="button" aria-label="News">📰</div><div class="icn" id="standingsBtn" title="Standings" role="button" aria-label="Standings">🏆</div><div class="icn" id="gear" title="Settings">⚙️</div></div></div>
+      <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="hlBtn" title="Highlights" role="button" aria-label="Highlights"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-3.5v11L16 14"/></svg></div><div class="icn" id="newsBtn" title="News" role="button" aria-label="News"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7.5 9h6M7.5 12.5h6M7.5 16h4"/></svg></div><div class="icn" id="standingsBtn" title="Standings" role="button" aria-label="Standings"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg></div><div class="icn" id="gear" title="Settings" role="button" aria-label="Settings"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div></div></div>
       <div class="datebar"><div class="nav" data-nav="prev">‹</div><div class="today">Today <span>· Tue, Dec 15</span></div><div class="nav" data-nav="next">›</div>
         <div class="areabtn" id="areaBtn"><span class="pin">📍</span><span class="an" id="areaName">Dallas</span><span class="cx">▾</span></div></div>
       <div class="week" id="week"></div>

@@ -45,7 +45,19 @@ async function fetchApi(league, id, key) {
   const u = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=15&playlistId=UU${id.slice(2)}&key=${encodeURIComponent(key)}`;
   const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error("api " + r.status);
-  return parseApi(await r.json(), league);
+  const clips = parseApi(await r.json(), league);
+  // Shorts are tall, phone-shaped clips. The uploads list doesn't say which ones they are, so look up
+  // each clip's length (one more quota unit for all 15) and treat 3 minutes or less as a Short.
+  try {
+    const v = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${clips.map((c) => c.id).join(",")}&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(5000) });
+    if (v.ok) { const len = new Map(((await v.json()).items || []).map((x) => [x.id, seconds(x.contentDetails && x.contentDetails.duration)]));
+      for (const c of clips) { const n = len.get(c.id); if (n) c.short = n <= 180; } }
+  } catch (e) { /* lengths are a nice-to-have */ }
+  return clips;
+}
+export function seconds(iso) {   // "PT1M5S" -> 65
+  const m = String(iso || "").match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  return m ? ((+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0)) : 0;
 }
 
 async function fetchChannel(league, id, feeds) {
