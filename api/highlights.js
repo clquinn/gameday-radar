@@ -32,8 +32,29 @@ export function parseChannel(xml, league) {
 const lastGood = new Map();   // channel id -> { clips, at }, kept while this server instance is warm
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// With a YouTube Data API key (free, set as YT_API_KEY in Vercel), clips come from the official API,
+// which doesn't have the feed server's busy spells. Each call reads a channel's uploads list: 1 quota unit.
+export function parseApi(json, league) {
+  return ((json && json.items) || []).map((it) => {
+    const id = it.contentDetails && it.contentDetails.videoId, sn = it.snippet || {};
+    return { id, title: sn.title || "", league, when: Date.parse((it.contentDetails || {}).videoPublishedAt || sn.publishedAt) || 0,
+      views: 0, short: false, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  }).filter((c) => /^[\w-]{6,20}$/.test(c.id || "") && c.title !== "Private video" && c.title !== "Deleted video");
+}
+async function fetchApi(league, id, key) {
+  const u = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=15&playlistId=UU${id.slice(2)}&key=${encodeURIComponent(key)}`;
+  const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error("api " + r.status);
+  return parseApi(await r.json(), league);
+}
+
 async function fetchChannel(league, id, feeds) {
   let status = 0, start;
+  const key = process.env.YT_API_KEY;
+  if (key) {
+    try { const got = await fetchApi(league, id, key); if (got.length) { lastGood.set(id, { clips: got, at: Date.now() }); feeds.push({ league, status: 200, clips: got.length, via: "api" }); return got; } }
+    catch (e) { start = String((e && e.message) || e); }   // falls through to the public feed
+  }
   for (const wait of [0, 600, 1800]) {
     if (wait) await sleep(wait);
     try {
