@@ -200,6 +200,21 @@
   .nwtxt{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0;} .nwrow .nwtxt{padding:0;}
   .nwt{font-size:16px;font-weight:700;line-height:1.3;} .nwrow .nwt{font-size:14px;} .nwsum{font-size:13px;line-height:1.4;color:var(--fg-muted);}
   .nwmeta{display:flex;gap:6px;font-size:12px;color:var(--fg-subtle);} .nwmeta b{color:var(--primary);}
+  #highlights{background:#000;overflow:hidden;color:#fff;}
+  .hlscroll{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;} .hlscroll::-webkit-scrollbar{display:none;}
+  .hlslide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000;}
+  .hlmedia{position:relative;width:100%;aspect-ratio:16/9;background:#111;} .hlslide.short .hlmedia{width:auto;height:72%;aspect-ratio:9/16;}
+  .hlmedia img,.hlmedia iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;display:block;}
+  .hlmedia .nwplay{cursor:pointer;}
+  .hltop{position:absolute;top:0;left:0;right:0;z-index:3;padding:calc(12px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#000c,#0000);display:flex;flex-direction:column;gap:10px;}
+  .hltop .row{display:flex;align-items:center;gap:10px;} .hltop .back{color:#fff;} .hltop h2{margin:0;font-size:18px;font-weight:800;}
+  .hltop .nwchips{margin:0 -12px;padding:0 12px;} .hltop .nwchip{background:rgba(255,255,255,.16);border-color:transparent;color:#fff;}
+  .hltop .nwchip.on{background:var(--primary);color:var(--primary-fg);}
+  .hlinfo{position:absolute;left:0;right:72px;bottom:0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;background:linear-gradient(#0000,#000c);}
+  .hlinfo .m{font-size:12px;font-weight:700;color:var(--primary);} .hlinfo .t{font-size:16px;font-weight:800;line-height:1.3;} .hlinfo .h{font-size:13px;color:#c9d2dc;}
+  .hlside{position:absolute;right:12px;bottom:calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;z-index:2;}
+  .hlside a,.hlside button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.16);display:grid;place-items:center;color:#fff;font-size:20px;cursor:pointer;text-decoration:none;}
+  .hlnote{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#a3b0bd;font-size:14px;}
   .panel{position:absolute;inset:0;background:var(--bg);transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);z-index:50;overflow-y:auto;} .panel.open{transform:translateX(0);}
   .phead{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;z-index:5;}
   .back{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--muted);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:18px;} .phead .pt{font-size:20px;font-weight:700;}
@@ -322,7 +337,7 @@
   <div class="scroll">
     <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-i" id="ptrIcon">↻</span><span id="ptrText">Pull to refresh</span></div>
     <div class="top">
-      <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="newsBtn" title="News" role="button" aria-label="News">📰</div><div class="icn" id="standingsBtn" title="Standings" role="button" aria-label="Standings">🏆</div><div class="icn" id="gear" title="Settings">⚙️</div></div></div>
+      <div class="brand"><div class="brandmark"><div class="radar"><div class="ring r1"></div><div class="ring r2"></div><span class="sweep"></span><span class="b b1"></span><span class="b b2"></span><span class="b b3"></span><span class="core"></span></div><h1>Game<b>Day</b><em>Radar</em></h1></div><div class="hicons"><div class="icn" id="hlBtn" title="Highlights" role="button" aria-label="Highlights">🎥</div><div class="icn" id="newsBtn" title="News" role="button" aria-label="News">📰</div><div class="icn" id="standingsBtn" title="Standings" role="button" aria-label="Standings">🏆</div><div class="icn" id="gear" title="Settings">⚙️</div></div></div>
       <div class="datebar"><div class="nav" data-nav="prev">‹</div><div class="today">Today <span>· Tue, Dec 15</span></div><div class="nav" data-nav="next">›</div>
         <div class="areabtn" id="areaBtn"><span class="pin">📍</span><span class="an" id="areaName">Dallas</span><span class="cx">▾</span></div></div>
       <div class="week" id="week"></div>
@@ -365,6 +380,10 @@
     </div>
   </div>
 
+  <div class="panel" id="highlights">
+    <div class="hlscroll" id="hlScroll"></div>
+    <div class="hltop"><div class="row"><div class="back" data-close>‹</div><h2>Highlights</h2></div><div class="nwchips" id="hlChips"></div></div>
+  </div>
   <div class="panel" id="news">
     <div class="phead"><div class="back" data-close>‹</div><div class="pt">News</div></div>
     <div class="pbody"><div class="nwchips" id="nwChips"></div><div id="nwBody"></div></div>
@@ -1271,6 +1290,49 @@
   document.getElementById('newsBtn').onclick=()=>{ window.scrollTo(0,0); nwState.sport=nwDefault();
     const p=document.getElementById('news'); p.scrollTop=0; nwChips(); nwLoad(false); p.classList.add('open');
     clearInterval(nwState.timer); nwState.timer=setInterval(()=>{ if(!p.classList.contains('open')){ clearInterval(nwState.timer); return; } if(!document.hidden) nwLoad(true); }, NW_EVERY); };
+  // Highlights (🎥, top right): the newest clips from the NFL's, NBA's, MLB's and NHL's own YouTube channels,
+  // full screen, swipe up for the next one. Tap to play in YouTube's player. Re-checks every 5 minutes while open.
+  const HL_CHIPS=[['all','All'],['nfl','NFL'],['nba','NBA'],['mlb','MLB'],['nhl','NHL']];
+  const HL_EVERY=5*60*1000, hlState={sport:'all',cache:{},timer:null,obs:null};
+  function hlDefault(){ return curLevel==='pro'?({football:'nfl',basketball:'nba',baseball:'mlb',hockey:'nhl'})[curSport]||'all':'all'; }
+  function hlStop(slide){ const m=slide&&slide.querySelector('.hlmedia'); if(m&&m.querySelector('iframe')) m.innerHTML=hlThumb(slide.dataset.id); }
+  const hlThumb=id=>`<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">${NW_PLAY(28)}`;
+  function hlPlay(slide){ const id=slide.dataset.id;
+    slide.querySelector('.hlmedia').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="Highlight video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; }
+  function hlDraw(d){
+    const sc=document.getElementById('hlScroll'), list=(d&&d.clips)||[];
+    if(hlState.obs) hlState.obs.disconnect();
+    if(!list.length){ sc.innerHTML='<div class="hlnote">No new clips right now. Check back in a few minutes.</div>'; return; }
+    sc.innerHTML=list.map(c=>`<div class="hlslide${c.short?' short':''}" data-id="${esc(c.id)}">
+      <div class="hlmedia">${hlThumb(esc(c.id))}</div>
+      <div class="hlside"><button data-share aria-label="Share">↗</button><a href="https://www.youtube.com/watch?v=${esc(c.id)}" target="_blank" rel="noopener" aria-label="Open on YouTube">▶</a></div>
+      <div class="hlinfo"><span class="m">${esc(c.league)} · official channel · ${nwAgo(c.when)}</span><span class="t">${esc(c.title)}</span><span class="h">Tap to play · swipe up for the next clip</span></div></div>`).join('');
+    sc.scrollTop=0;
+    sc.querySelectorAll('.hlslide').forEach(sl=>{
+      sl.querySelector('.hlmedia').onclick=()=>{ if(!sl.querySelector('iframe')) hlPlay(sl); };
+      sl.querySelector('[data-share]').onclick=()=>{ const u='https://www.youtube.com/watch?v='+sl.dataset.id, t=sl.querySelector('.t').textContent;
+        if(navigator.share) navigator.share({title:t,url:u}).catch(()=>{}); else if(navigator.clipboard) navigator.clipboard.writeText(u).catch(()=>{}); }; });
+    // Stop a clip once it's swiped away.
+    hlState.obs=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) hlStop(e.target); }),{root:sc,threshold:0.4});
+    sc.querySelectorAll('.hlslide').forEach(sl=>hlState.obs.observe(sl));
+  }
+  function hlChips(){ const bar=document.getElementById('hlChips');
+    bar.innerHTML=HL_CHIPS.map(([k,l])=>`<button class="nwchip${k===hlState.sport?' on':''}" data-k="${k}">${l}</button>`).join('');
+    bar.querySelectorAll('.nwchip').forEach(b=>b.onclick=()=>{ hlState.sport=b.dataset.k; hlChips(); hlLoad(false); }); }
+  async function hlLoad(force){
+    const k=hlState.sport, c=hlState.cache[k], sc=document.getElementById('hlScroll');
+    if(c){ if(!force) hlDraw(c.d); if(!force&&Date.now()-c.at<HL_EVERY) return; }
+    else sc.innerHTML='<div class="hlnote">Loading highlights…</div>';
+    try{ const d=await fetch('/api/highlights?sport='+encodeURIComponent(k)).then(r=>r.json()); if(d.error) throw 0;
+      const had=c&&c.d.clips.length&&c.d.clips[0].id; hlState.cache[k]={d,at:Date.now()};
+      // Don't yank the clip someone is watching; new clips show next time they open it or change sport.
+      if(hlState.sport===k && (!force || !had)) hlDraw(d); }
+    catch(e){ if(!c&&hlState.sport===k) sc.innerHTML='<div class="hlnote">Couldn’t load highlights. Try again in a minute.</div>'; }
+  }
+  document.getElementById('hlBtn').onclick=()=>{ window.scrollTo(0,0); hlState.sport=hlDefault();
+    const p=document.getElementById('highlights'); hlChips(); hlLoad(false); p.classList.add('open');
+    clearInterval(hlState.timer); hlState.timer=setInterval(()=>{ if(!p.classList.contains('open')){ clearInterval(hlState.timer); return; } if(!document.hidden) hlLoad(true); }, HL_EVERY); };
+  document.getElementById('highlights').querySelector('[data-close]').addEventListener('click',()=>document.querySelectorAll('#hlScroll .hlslide').forEach(hlStop));
   document.getElementById('areaBtn').onclick=()=>{window.scrollTo(0,0);const p=document.getElementById('areas');p.scrollTop=0;p.classList.add('open');};
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.panel').classList.remove('open'));
 
