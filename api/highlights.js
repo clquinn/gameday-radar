@@ -30,13 +30,18 @@ export function parseChannel(xml, league) {
 export default async function handler(req, res) {
   const sport = String(req.query.sport || "all"), chans = CHANNELS[sport];
   if (!chans) { res.status(400).json({ error: "unknown sport" }); return; }
+  const feeds = [];   // what each channel feed answered, so an empty feed can be traced
   const lists = await Promise.all(chans.map(async ([league, id]) => {
     try {
       const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, { headers: UA, signal: AbortSignal.timeout(6000) });
-      return r.ok ? parseChannel(await r.text(), league) : [];
-    } catch (e) { return []; }
+      const body = await r.text();
+      const got = r.ok ? parseChannel(body, league) : [];
+      feeds.push({ league, status: r.status, clips: got.length, start: got.length ? undefined : body.slice(0, 120) });
+      return got;
+    } catch (e) { feeds.push({ league, error: String(e && e.message || e) }); return []; }
   }));
   const clips = lists.flat().sort((a, b) => b.when - a.when).slice(0, 40);
+  if (!clips.length) console.warn("highlights: no clips", JSON.stringify(feeds));
   res.setHeader("Cache-Control", clips.length ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=60");
-  res.status(200).json({ sport, clips, updated: Date.now() });
+  res.status(200).json({ sport, clips, feeds, updated: Date.now() });
 }
